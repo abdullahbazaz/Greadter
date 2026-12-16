@@ -66,9 +66,10 @@ async function downloadAuthed(path, filename){
 const fmtDate = d => d ? String(d).slice(0, 10) : "";
 const fmtTime = d => d ? String(d).slice(0, 16).replace("T", " ") : "";
 // ---- academic calendar ----
-// Odd semesters (1,3,5,7) run August–January, even (2,4,6,8) February–July.
-// Change these two months if the university calendar differs.
-const ODD_TERM_START_MONTH = 8, EVEN_TERM_START_MONTH = 2, SEMESTERS = 8;
+// Autumn = odd semesters (1,3,5,7), classes Aug–Dec; spring = even (2,4,6,8), classes Mar–Jun/Jul.
+// Breaks count toward the semester that just ended: Jan–Feb is still autumn, July is still spring.
+// Confirmed from the 2025–2026 class calendar. Change these two months if it changes.
+const ODD_TERM_START_MONTH = 8, EVEN_TERM_START_MONTH = 3, SEMESTERS = 8;
 function academicTerm(date = new Date()){
   const m = date.getMonth() + 1, y = date.getFullYear();
   return { startYear: m >= ODD_TERM_START_MONTH ? y : y - 1, odd: m >= ODD_TERM_START_MONTH || m < EVEN_TERM_START_MONTH };
