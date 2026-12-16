@@ -11,12 +11,13 @@
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com https://esm.sh; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
       },
       "continue": true
     },
     {
-      "src": "/(backend/.*|db/.*|csvscript\\.js|package\\.json|README\\.md|WARNINGS\\.md|remaining_features\\.txt|.*\\.csv|vercel\\.json|\\.git.*)",
+      "src": "/(backend/.*|db/.*|[Ss][Kk][Ii][Ll][Ll][Ss]/.*|csvscript\\.js|package(-lock)?\\.json|.*\\.md|.*\\.txt|.*\\.csv|.*\\.py|vercel\\.json|\\.env.*|\\.git.*|\\.vercel.*)",
       "status": 404
     },
     {

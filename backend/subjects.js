@@ -49,9 +49,12 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    // Subjects must belong to a section the caller manages.
-    if (has('section_id') && !(await canAccessSection(session, b.section_id))) {
-      return res.status(403).json({ error: 'Pick a section assigned to you' });
+    // Subjects must belong to a section that exists and that the caller manages.
+    if (has('section_id')) {
+      if (typeof b.section_id !== 'string' || !b.section_id) return res.status(400).json({ error: 'section_id required' });
+      if (!(await canAccessSection(session, b.section_id))) return res.status(403).json({ error: 'Pick a section assigned to you' });
+      const [sec] = await sql`SELECT id FROM sections WHERE id = ${b.section_id}`;
+      if (!sec) return res.status(404).json({ error: 'Section not found' });
     }
 
     if (id) {

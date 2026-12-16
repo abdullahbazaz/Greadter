@@ -91,7 +91,7 @@
 
         <div class="admin-block">
           <h3>Student roster</h3>
-          <p class="small muted">Upload a CSV with the columns <b>reg_no, name, roll_no, dept, email, section, year</b>. Section is a letter such as A; year is the admission year, such as 2025. Imported students set their password through student sign up.</p>
+          <p class="small muted">Upload a CSV with the columns <b>reg_no, name, roll_no, dept, email, section, year</b>. Section is a letter such as A; year is the admission year, such as 2025. Create the sections first. Importing the same file again is safe: new students are added, and students already on the roster get their name, department and section updated. Imported students set their password through student sign up.</p>
           <input type="file" id="rosterFile" accept=".csv">
           <div class="toolbar"><button class="btn primary" id="importRoster">Import roster</button></div>
           <div id="rosterList" class="rows"></div>
@@ -113,6 +113,8 @@
 
     <p class="admin-footer">
       <button class="btn danger" id="adminLogoutBtn">Log out</button>
+      <a class="link" href="password.html">Change password</a>
+      <a class="link" href="admin-signup.html">Add another admin</a>
       <a class="link" href="index.html">Back to home</a>
     </p>
   </div>

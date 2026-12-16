@@ -21,6 +21,13 @@ export default async function handler(req, res) {
       regNo = str(req.body.reg_no, 60);
       sectionId = str(req.body.section_id, 60);
       if (!regNo || !sectionId) return res.status(400).json({ error: 'reg_no and section_id required' });
+      const [[st], [sec]] = await Promise.all([
+        sql`SELECT reg_no FROM students WHERE upper(reg_no) = upper(${regNo})`,
+        sql`SELECT id FROM sections WHERE id = ${sectionId}`,
+      ]);
+      if (!st) return res.status(404).json({ error: 'Student not found' });
+      if (!sec) return res.status(404).json({ error: 'Section not found' });
+      regNo = st.reg_no;
     }
 
     await sql`

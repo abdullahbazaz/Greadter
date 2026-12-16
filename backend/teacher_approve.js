@@ -14,6 +14,8 @@ export default async function handler(req, res) {
 
     const rows = await sql`UPDATE teachers SET status = ${status} WHERE id = ${id} RETURNING id`;
     if (!rows.length) return res.status(404).json({ error: 'Teacher not found' });
+    // Deactivating ends every login now, so re-activating later doesn't revive old sessions.
+    if (status !== 'active') await sql`DELETE FROM sessions WHERE user_type = 'teacher' AND user_id = ${id}`;
     return res.status(200).json({ ok: true });
   } catch (e) {
     console.error(e);

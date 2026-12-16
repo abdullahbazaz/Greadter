@@ -28,17 +28,7 @@
   </div>
 </main>
 <script src="js/auth.js"></script>
-<script>
-const tchEmail = $("tchEmail"), tchPass = $("tchPass"), loginTeacher = $("loginTeacher");
-function checkLogin(){ loginTeacher.disabled = !(tchEmail.value.trim() && tchPass.value.trim()); }
-tchEmail.addEventListener("input", checkLogin);
-tchPass.addEventListener("input", checkLogin);
-checkLogin();
-$("loginTeacher").onclick = async ()=>{
-  const r = await attemptLogin(tchEmail.value, tchPass.value, "teacher");
-  if(r.ok){ location.href = r.redirect; } else { alert(r.msg); }
-};
-</script>
+<script src="js/pages/teacher-login.js"></script>
 <script src="js/date.js" defer></script>
 </body>
 </html>

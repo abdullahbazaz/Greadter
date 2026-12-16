@@ -5,6 +5,14 @@ import { sanitizeAnnotations } from './annotations.js';
 
 const normalise = rows => rows.map(r => ({ ...r, feedback: safeFeedback(r.feedback) }));
 
+// JSON with object keys sorted and undefined values dropped. Postgres JSONB stores keys in its
+// own order, so comparing plain JSON.stringify output would see changes where there are none.
+const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+  : v && typeof v === 'object'
+    ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`
+    : JSON.stringify(v ?? null);
+const same = (a, b) => canonical(a) === canonical(b);
+
 // Teachers and admins only. Students never reach this endpoint (requireRole below),
 // which is what keeps AI output, similarity and AI-text flags away from them.
 export default async function handler(req, res) {
@@ -163,8 +171,8 @@ export default async function handler(req, res) {
     if (correcting) {
       const changed = [];
       if ((existing.teacher_marks ?? null) !== (nextMarks ?? null)) changed.push('mark');
-      if (JSON.stringify(safeFeedback(existing.feedback)) !== JSON.stringify(nextFeedback)) changed.push('comment');
-      if (JSON.stringify(sanitizeAnnotations(existing.annotations)) !== JSON.stringify(nextAnnotations)) changed.push('issues');
+      if (!same(safeFeedback(existing.feedback), nextFeedback)) changed.push('comment');
+      if (!same(sanitizeAnnotations(existing.annotations), nextAnnotations)) changed.push('issues');
       if (!changed.length) return res.status(400).json({ error: "Nothing has changed yet, so there's no correction to save." });
       corrections = [...corrections, {
         at: verifiedAt, by: session.user_id, by_type: session.user_type,

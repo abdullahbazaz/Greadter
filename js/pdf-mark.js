@@ -14,7 +14,7 @@ function pdfReady(){
 
 // Plain text of a PDF, page by page (used for the similarity check).
 async function extractPdfText(data){
-  const pdf = await pdfReady().getDocument({ data }).promise;
+  const pdf = await pdfReady().getDocument({ data, isEvalSupported: false }).promise;
   const pages = [];
   for(let n = 1; n <= pdf.numPages; n++){
     const tc = await (await pdf.getPage(n)).getTextContent();
@@ -62,7 +62,7 @@ function createPdfMarker(root, opts = {}){
   }
 
   async function load(data){
-    const pdf = await pdfReady().getDocument({ data }).promise;
+    const pdf = await pdfReady().getDocument({ data, isEvalSupported: false }).promise;
     root.innerHTML = "";
     pages = [];
     const width = Math.max(320, root.clientWidth || 760);

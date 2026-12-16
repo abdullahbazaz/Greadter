@@ -180,6 +180,14 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at TIMESTAMP NOT NULL
 );
 
+-- 14. Attempt counters for rate limits (backend/ratelimit.js): logins, signups, roster lookups,
+--     password changes. One row per key, e.g. "login:student:reg26001"; old rows are pruned automatically.
+CREATE TABLE IF NOT EXISTS rate_limits (
+    key TEXT PRIMARY KEY,
+    window_start TIMESTAMPTZ NOT NULL,
+    count INTEGER NOT NULL
+);
+
 -- ============================================================
 -- Upgrades for databases created from the earlier schema
 -- ============================================================
@@ -210,5 +218,11 @@ CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_created ON ai_usage(created_at);
 CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(student_reg_no) WHERE read_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_notifications_unemailed ON notifications(created_at) WHERE emailed_at IS NULL;
+-- Login, signup and the roster lookup match registration / roll numbers and emails without regard to case.
+CREATE INDEX IF NOT EXISTS idx_students_reg_upper ON students(upper(reg_no));
+CREATE INDEX IF NOT EXISTS idx_students_roll_upper ON students(upper(roll_no));
+CREATE INDEX IF NOT EXISTS idx_students_email_lower ON students(lower(email));
+CREATE INDEX IF NOT EXISTS idx_teachers_email_lower ON teachers(lower(email));
+CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits(window_start);
 -- sessions.token is the primary key, so it already has an index.
 DROP INDEX IF EXISTS idx_sessions_token;

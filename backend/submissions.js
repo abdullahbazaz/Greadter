@@ -1,3 +1,4 @@
+import { head, BlobNotFoundError } from '@vercel/blob';
 import sql from './db.js';
 import { requireRole, newId, str, ALLOWED_EXT, MAX_UPLOAD_BYTES } from './auth.js';
 import { forStudentAnnotations } from './annotations.js';
@@ -48,9 +49,11 @@ export default async function handler(req, res) {
       const session = await requireRole(req, res);
       if (!session) return;
       const isStudent = session.user_type === 'student';
-      // Students can only ever read their own submissions.
-      const regNo = isStudent ? session.user_id : req.query.reg_no;
+      // Students can only ever read their own submissions; teachers only work in subjects
+      // of the sections assigned to them; admins see everything.
+      const regNo = isStudent ? session.user_id : (typeof req.query.reg_no === 'string' ? req.query.reg_no : '');
       if (!regNo) return res.status(400).json({ error: 'reg_no required' });
+      const tid = session.user_type === 'teacher' ? session.user_id : null;
 
       const rows = await sql`
         SELECT s.*, COALESCE(t.title, ct.title) as topic_title, t.total_marks, sub.name as subject_name
@@ -59,6 +62,7 @@ export default async function handler(req, res) {
         LEFT JOIN custom_topics ct ON s.topic_type = 'custom' AND s.topic_id = ct.id
         LEFT JOIN subjects sub ON s.subject_id = sub.id
         WHERE s.reg_no = ${regNo}
+          AND (${tid}::text IS NULL OR sub.section_id IN (SELECT section_id FROM section_teachers WHERE teacher_id = ${tid}))
         ORDER BY s.submitted_at DESC
       `;
       const out = isStudent ? rows.map(forStudent) : rows.map(r => ({ ...r, feedback: safeFeedback(r.feedback) }));
@@ -115,6 +119,19 @@ export default async function handler(req, res) {
       late = !!t.late;
     }
 
+    // The file must really be in Blob storage: its size and type come from storage, not from the browser.
+    let stored;
+    try {
+      stored = await head(b.file_url);
+    } catch (e) {
+      if (e instanceof BlobNotFoundError) return res.status(400).json({ error: 'The upload did not finish. Upload the file again.' });
+      console.error('submission head():', e.message);
+      return res.status(502).json({ error: "Couldn't check the uploaded file. Try again." });
+    }
+    if (stored.size > MAX_UPLOAD_BYTES) return res.status(400).json({ error: 'The PDF is over the 8 MB limit' });
+    if (!/^application\/pdf\b/i.test(stored.contentType || '')) return res.status(400).json({ error: 'Only PDF files can be submitted' });
+    const storedKb = Math.ceil(stored.size / 1024);
+
     const id = newId('s');
     await sql`
       INSERT INTO submissions (
@@ -123,7 +140,7 @@ export default async function handler(req, res) {
         ai_marks, teacher_marks, published, similarity_group, similarity_pct, feedback
       ) VALUES (
         ${id}, ${subjectId}, ${topicId}, ${topicType}, ${student.name}, ${student.roll_no}, ${student.reg_no},
-        ${student.dept}, ${fileName}, ${ext}, ${Math.round(sizeKb)}, ${b.file_url}, NOW(), ${late},
+        ${student.dept}, ${fileName}, ${ext}, ${storedKb}, ${b.file_url}, NOW(), ${late},
         ${null}, ${null}, ${false}, ${null}, ${null}, ${'[]'}
       )
     `;

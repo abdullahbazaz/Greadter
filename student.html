@@ -60,14 +60,10 @@
     <div class="body"><div id="mySubs"></div></div>
   </details>
 
-  <p class="note"><button class="linklike" id="logoutBtn">Log out</button></p>
+  <p class="note"><a class="link" href="password.html">Change password</a>&emsp;<button class="linklike" id="logoutBtn">Log out</button></p>
 </main>
 <script src="js/auth.js"></script>
-<script type="module">
-  // Client uploads go through /api/upload, which issues a short-lived token.
-  import { upload } from 'https://esm.sh/@vercel/blob@2.9.0/client';
-  window.blobUpload = upload;
-</script>
+<script type="module" src="js/pages/student-upload.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="js/student.js"></script>
 <script src="js/date.js" defer></script>

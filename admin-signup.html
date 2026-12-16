@@ -28,19 +28,7 @@
   </div>
 </main>
 <script src="js/auth.js"></script>
-<script>
-const aName = $("aName"), aEmail = $("aEmail"), aPass = $("aPass"), signupAdminBtn = $("signupAdmin");
-function checkSignup(){ signupAdminBtn.disabled = !(aName.value.trim() && aEmail.value.trim() && aPass.value.trim()); }
-[aName,aEmail,aPass].forEach(el=>el.addEventListener("input", checkSignup));
-checkSignup();
-$("signupAdmin").onclick = async ()=>{
-  const r = await signupAdmin({
-    name: aName.value.trim(),
-    email: aEmail.value.trim(), pass: aPass.value.trim()
-  });
-  if(r.ok){ alert(r.msg); location.href="admin-login.html"; } else { alert(r.msg); }
-};
-</script>
+<script src="js/pages/admin-signup.js"></script>
 <script src="js/date.js" defer></script>
 </body>
 </html>

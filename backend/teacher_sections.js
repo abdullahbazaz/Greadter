@@ -12,6 +12,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'section_ids must be an array of ids' });
     }
     const ids = [...new Set(section_ids.map(s => s.trim()).filter(Boolean))];
+    const [teacher] = await sql`SELECT id FROM teachers WHERE id = ${teacher_id}`;
+    if (!teacher) return res.status(404).json({ error: 'Teacher not found' });
 
     await sql`DELETE FROM section_teachers WHERE teacher_id = ${teacher_id}`;
     if (ids.length) {

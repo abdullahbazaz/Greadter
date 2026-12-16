@@ -7,12 +7,24 @@ const dateOrNull = v => (v ? String(v).slice(0, 10) : null);
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
-      if (!(await requireRole(req, res))) return;
-      const { subject_id } = req.query;
-      // subject_id is optional: an empty value means "all subjects".
-      const rows = subject_id
-        ? await sql`SELECT * FROM topics WHERE subject_id = ${subject_id} ORDER BY title`
-        : await sql`SELECT * FROM topics ORDER BY title`;
+      const session = await requireRole(req, res);
+      if (!session) return;
+      // subject_id is optional: an empty value means "all subjects the caller can see".
+      // Students: subjects of their own sections. Teachers: their assigned sections. Admins: all.
+      const subjectId = typeof req.query.subject_id === 'string' && req.query.subject_id ? req.query.subject_id : null;
+      const uid = session.user_id, type = session.user_type;
+      const rows = await sql`
+        SELECT t.* FROM topics t JOIN subjects sub ON sub.id = t.subject_id
+        WHERE (${subjectId}::text IS NULL OR t.subject_id = ${subjectId})
+          AND (
+            ${type} = 'admin'
+            OR (${type} = 'teacher' AND sub.section_id IN (SELECT section_id FROM section_teachers WHERE teacher_id = ${uid}))
+            OR (${type} = 'student' AND sub.section_id IN (
+                  SELECT section_id FROM students WHERE reg_no = ${uid} AND section_id IS NOT NULL
+                  UNION SELECT section_id FROM enrollments WHERE student_reg_no = ${uid}))
+          )
+        ORDER BY t.title
+      `;
       return res.status(200).json({ ok: true, topics: rows });
     }
 

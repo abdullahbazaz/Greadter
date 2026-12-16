@@ -187,7 +187,7 @@ function renderUploadInfo(){
 async function pdfPageCount(file){
   try{
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    return (await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise).numPages;
+    return (await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise).numPages;
   }catch(e){ return null; }
 }
 

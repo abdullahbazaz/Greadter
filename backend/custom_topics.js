@@ -13,7 +13,13 @@ export default async function handler(req, res) {
     const summary = str(req.body.summary, 5000);
     if (!subjectId || !title || !summary) return res.status(400).json({ error: 'subject_id, title and summary required' });
 
-    const [subject] = await sql`SELECT assignment_mode FROM subjects WHERE id = ${subjectId}`;
+    // Only subjects of the student's own sections (home section or joined with a code).
+    const [subject] = await sql`
+      SELECT assignment_mode FROM subjects WHERE id = ${subjectId} AND section_id IN (
+        SELECT section_id FROM students WHERE reg_no = ${session.user_id} AND section_id IS NOT NULL
+        UNION SELECT section_id FROM enrollments WHERE student_reg_no = ${session.user_id}
+      )
+    `;
     if (!subject) return res.status(404).json({ error: 'Subject not found' });
     if (subject.assignment_mode !== 'custom') return res.status(400).json({ error: 'This subject does not allow custom topics' });
 

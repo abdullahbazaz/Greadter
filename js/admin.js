@@ -186,23 +186,63 @@ $("addSubjBtn").onclick = async ()=>{
 function renderRoster(){
   $("rosterList").innerHTML = `<div class="muted small">Imported students have no password until they complete student signup with the same reg. no. and roll no.</div>`;
 }
+// RFC 4180 CSV: quoted fields may hold commas, doubled quotes ("") and line breaks.
+function parseCSV(text){
+  const rows = []; let row = [], field = "", quoted = false;
+  text = String(text).replace(/^﻿/, "");
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(quoted){
+      if(c === '"'){ if(text[i+1] === '"'){ field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if(c === '"') quoted = true;
+    else if(c === ","){ row.push(field); field = ""; }
+    else if(c === "\n" || c === "\r"){ if(c === "\r" && text[i+1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
+    else field += c;
+  }
+  if(field || row.length){ row.push(field); rows.push(row); }
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean));
+}
+
+// Columns by header name when there is a header row, otherwise in the documented order.
+const ROSTER_COLS = { reg:/^reg/i, name:/^(full_?)?name$/i, roll:/^roll/i, dept:/^dep/i, email:/mail/i, section:/^sec/i, year:/year|batch/i };
+function rosterRows(table){
+  if(!table.length) return [];
+  // A header row is made of column names (a data row like "REG26001, Aarav Sharma, …" is not).
+  const HEADER = /^(reg(istration)?[_ ]?(no|number)?|name|full[_ ]?name|roll[_ ]?(no|number)?|dept|department|e-?mail|section|year|batch[_ ]?year|admission[_ ]?year)$/i;
+  const head = table[0], hasHeader = head.filter(h=>HEADER.test(h)).length >= 2;
+  const order = ["reg","name","roll","dept","email","section","year"];
+  const idx = {};
+  order.forEach((k, i)=>{ idx[k] = hasHeader ? head.findIndex(h=>ROSTER_COLS[k].test(h)) : i; });
+  return (hasHeader ? table.slice(1) : table).map(cols=>{
+    const r = {}; order.forEach(k=>{ r[k] = idx[k] >= 0 ? (cols[idx[k]] || "") : ""; }); return r;
+  });
+}
+
 $("importRoster").onclick = ()=>{
   const f = $("rosterFile").files[0]; if(!f){ alert("Select a CSV"); return; }
   const reader = new FileReader();
   reader.onload = async e=>{
-    const rows = String(e.target.result).trim().split(/\r?\n/).slice(1)
-      .map(line=>line.split(",").map(c=>c.trim().replace(/^"|"$/g,"")))
-      .filter(cols=>cols.length>=4 && cols[0]);
-    let okCount = 0, failCount = 0;
+    const rows = rosterRows(parseCSV(e.target.result));
+    if(!rows.length){ $("rosterList").innerHTML = `<div class="alert bad">That file has no student rows.</div>`; return; }
+    const sum = { added:0, updated:0, unchanged:0, failed:[], no_section:[] };
     $("importRoster").disabled = true;
-    // Small parallel batches: faster than one-by-one without flooding the database.
-    for(let i=0; i<rows.length; i+=5){
-      const results = await Promise.all(rows.slice(i, i+5).map(([reg, name, roll, dept, email, section, year])=>
-        api("/signup", { method:"POST", body: JSON.stringify({ name, roll, reg, dept, email: email || `${reg}@roster.local`, section: section || null, year: year || null, role:"student", import: true }) })));
-      results.forEach(r=> r && r.ok ? okCount++ : failCount++);
-    }
-    $("importRoster").disabled = false;
-    alert(`Roster import finished: ${okCount} added, ${failCount} skipped.`);
+    try{
+      for(let i = 0; i < rows.length; i += 50){
+        $("rosterList").innerHTML = `<div class="alert">Importing rows ${i + 1}–${Math.min(i + 50, rows.length)} of ${rows.length}…</div>`;
+        const r = await api("/roster", { method:"POST", body: JSON.stringify({ action:"import", rows: rows.slice(i, i + 50) }) });
+        if(!r) return;
+        if(!r.ok){ sum.failed.push(...rows.slice(i, i + 50).map(x=>({ reg:x.reg, error:r.error || "Import failed" }))); continue; }
+        sum.added += r.added; sum.updated += r.updated; sum.unchanged += r.unchanged;
+        sum.failed.push(...r.failed); sum.no_section.push(...r.no_section);
+      }
+    } finally { $("importRoster").disabled = false; }
+    const list = items => `<ul class="small">${items.join("")}</ul>`;
+    $("rosterList").innerHTML = `
+      <div class="alert ${sum.failed.length ? "bad" : "ok"}">Imported ${rows.length} row(s): ${sum.added} added, ${sum.updated} updated, ${sum.unchanged} already up to date${sum.failed.length ? `, ${sum.failed.length} not imported` : ""}.</div>
+      ${sum.no_section.length ? `<div class="alert"><b>${sum.no_section.length} student(s) have no section yet</b>, because these sections don't exist. Create them under Sections, then import the same file again.
+        ${list(sum.no_section.map(n=>`<li>${esc(n.reg)}: ${esc([n.dept, n.year, n.section].filter(Boolean).join(" "))}</li>`))}</div>` : ""}
+      ${sum.failed.length ? `<div class="alert bad"><b>Not imported</b>${list(sum.failed.map(x=>`<li>${esc(x.reg || "(no reg. no.)")}: ${esc(x.error)}</li>`))}</div>` : ""}`;
   };
   reader.readAsText(f);
 };
