@@ -9,191 +9,125 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="app">
 <header class="topbar">
   <div class="brand-wrap"><time class="today" aria-label="Today's date"></time><div class="brand">Greadter</div></div>
-  <nav><a href="index.html">Home</a></nav>
+  <details class="menu" id="accountMenu">
+    <summary>Account</summary>
+    <div class="menu-list">
+      <a href="password.html">Change password</a>
+      <a href="index.html">Home page</a>
+      <button type="button" id="logoutBtn">Log out</button>
+    </div>
+  </details>
 </header>
 <main class="container">
-  <section class="hero teach-hero">
-    <h1>Marking</h1>
-    <p>Check what the AI found, decide each mark, then publish it to the student.</p>
-  </section>
+  <h1 class="sr-only">Teaching</h1>
+  <nav class="tabs" aria-label="Teaching">
+    <a href="#submissions">Submissions</a>
+    <a href="#topics">Subjects and topics</a>
+  </nav>
+  <div id="loadError" role="status"></div>
 
-  <div class="scope">
-    <div class="scope-field">
-      <label for="fSec">Class</label>
-      <select id="fSec"><option value="">All my classes</option></select>
-    </div>
-    <div class="scope-field">
-      <label for="fSub">Subject</label>
-      <select id="fSub"><option value="">All subjects</option></select>
-    </div>
-    <p class="small muted" id="scopeHint">Everything on this page follows these two choices.</p>
+  <div class="filters">
+    <select id="fSec" aria-label="Class"><option value="">All classes</option></select>
+    <select id="fSub" aria-label="Subject"><option value="">All subjects</option></select>
+    <select id="fTopic" class="only-submissions" aria-label="Topic" hidden><option value="">All topics</option></select>
+    <input id="fSearch" class="only-submissions" type="search" aria-label="Find a student" placeholder="Find a student">
   </div>
 
-  <section class="todo" aria-labelledby="todoTitle">
-    <h2 id="todoTitle">What needs doing</h2>
-    <ul id="todoList" class="todo-list"></ul>
-  </section>
+  <section id="view-submissions" aria-label="Submissions">
+    <div class="chips" id="stateChips" role="group" aria-label="Show"></div>
+    <div class="listbar" id="listBar" hidden>
+      <label class="tick"><input type="checkbox" id="selAll"> <span id="selCount">Select all</span></label>
+      <button class="btn small primary" type="button" id="bulkAi" hidden>Run AI check</button>
+      <button class="quiet" type="button" id="bulkDl" hidden>Download files</button>
+      <button class="btn small primary" type="button" id="pubAll" hidden>Publish all</button>
+      <button class="quiet" type="button" id="csvBtn" hidden>Download marks (CSV)</button>
+    </div>
+    <div id="bulkMsg" role="status" aria-live="polite"></div>
+    <ul class="subs" id="submissionList"><li class="muted">Loading submissions…</li></ul>
 
-  <div class="group">
-    <details class="sec" id="check" open>
-      <summary>
-        <span class="sum-text"><span class="sum-title">Check submissions</span>
-          <span class="sum-desc">Run the AI check, open each submission to see its issues marked in red on the PDF, then set and verify your mark.</span></span>
-        <span class="sum-side"><span class="count" id="cntCheck"></span><span class="chev">›</span></span>
-      </summary>
-      <div class="body">
-        <div class="formgrid">
-          <div><label for="fTopic">Topic</label><select id="fTopic"><option value="">All topics</option></select></div>
-          <div><label for="fState">Status</label><select id="fState">
-            <option value="">Any status</option>
-            <option value="todo">Needs your review</option>
-            <option value="flagged">Flagged for copying or AI text</option>
-            <option value="verified">Verified, not published</option>
-            <option value="published">Published</option>
-          </select></div>
-        </div>
-        <label for="fSearch">Find a student</label>
-        <input id="fSearch" placeholder="Name, roll or registration number">
-      <details class="flag-settings" id="flagSettings">
-        <summary>When to flag work</summary>
-        <p class="small muted">Flags only decide which submissions get a tag and move up your list. Every score still shows on the review page, and students never see flags.</p>
+    <div id="flagTools" hidden>
+      <div id="simPairs"></div>
+      <details class="fold">
+        <summary>When work gets flagged</summary>
+        <p class="small muted">A flag is a reason to look closer, not proof. Students never see flags.</p>
         <div class="flag-row">
-          <label for="thAi">Flag as AI-like at</label>
+          <label for="thAi">AI-like at</label>
           <div class="flag-input"><input id="thAi" type="range" min="1" max="100" step="1"><input id="thAiN" type="number" min="1" max="100" step="1" aria-label="AI-like threshold in percent"><span>%</span></div>
           <p class="small muted" id="thAiCount"></p>
         </div>
         <div class="flag-row">
-          <label for="thSim">Flag as similar at</label>
+          <label for="thSim">Similar at</label>
           <div class="flag-input"><input id="thSim" type="range" min="1" max="100" step="1"><input id="thSimN" type="number" min="1" max="100" step="1" aria-label="Similarity threshold in percent"><span>%</span></div>
           <p class="small muted" id="thSimCount"></p>
         </div>
-        <div class="toolbar">
-          <button class="btn small primary" id="thSave" type="button">Save thresholds</button>
-          <button class="linklike" id="thReset" type="button">Reset to 50% and 30%</button>
-        </div>
+        <div class="bar"><button class="btn small primary" id="thSave" type="button">Save</button><button class="quiet" id="thReset" type="button">Reset to 50% and 30%</button></div>
         <div id="thMsg" role="status" aria-live="polite"></div>
       </details>
-        <div class="table-wrap"><table id="subTable"></table></div>
-        <div class="toolbar">
-          <button class="linklike" id="selAll">Select all shown</button>
-          <button class="linklike" id="selNone">Clear selection</button>
-          <button class="btn small primary" id="bulkAi">Run AI check on selected</button>
-          <button class="btn small" id="bulkDl">Download selected files</button>
-          <span class="muted small" id="selCount"></span>
-        </div>
-        <div id="bulkMsg" role="status" aria-live="polite"></div>
-      </div>
-    </details>
+    </div>
+  </section>
 
-    <details class="sec" id="copying">
-      <summary>
-        <span class="sum-text"><span class="sum-title">Possible copying</span>
-          <span class="sum-desc">Pairs of students whose answers to the same topic overlap. Open both before deciding anything.</span></span>
-        <span class="sum-side"><span class="count" id="cntCopy"></span><span class="chev">›</span></span>
-      </summary>
-      <div class="body"><div id="simGroups"></div></div>
-    </details>
-
-    <details class="sec" id="publish">
-      <summary>
-        <span class="sum-text"><span class="sum-title">Publish marks</span>
-          <span class="sum-desc">Students see a mark, your comment and the marked PDF only after you publish. Only verified marks can be published. To change one afterwards, open it and correct it; the student sees the change and your reason.</span></span>
-        <span class="sum-side"><span class="count" id="cntPub"></span><span class="chev">›</span></span>
-      </summary>
-      <div class="body">
-        <div class="toolbar">
-          <button class="btn primary small" id="pubAll">Publish all verified</button>
-          <button class="btn small" id="csvBtn">Download marks as CSV</button>
-        </div>
-        <p class="small muted" id="pubHint"></p>
-        <div class="table-wrap"><table id="pubTable"></table></div>
-      </div>
-    </details>
-  </div>
-
-  <div class="group">
-    <h2 class="group-title">Your classes</h2>
-    <p class="group-desc">Set up what students hand in. You usually do this once at the start of term.</p>
-
-    <details class="sec" id="subjects">
-      <summary>
-        <span class="sum-text"><span class="sum-title">Subjects</span>
-          <span class="sum-desc">The courses you teach in each of your classes.</span></span>
-        <span class="sum-side"><span class="count" id="cntSubj"></span><span class="chev">›</span></span>
-      </summary>
-      <div class="body">
-        <div id="subList" class="rows"></div>
-        <h3 class="form-title">Add a subject</h3>
-        <div class="formgrid">
-          <div><label for="subName">Name</label><input id="subName" placeholder="e.g. Data Structures"></div>
-          <div><label for="subCode">Code <span class="muted">(optional)</span></label><input id="subCode" placeholder="e.g. CS201"></div>
-        </div>
-        <label for="subSec">Class</label>
-        <select id="subSec"></select>
-        <label for="subMode">How students pick a topic</label>
-        <select id="subMode">
-          <option value="single">Everyone answers the same topic</option>
-          <option value="multiple">Students choose from your topics (first come, first served)</option>
-          <option value="custom">Students can propose their own topic</option>
-        </select>
-        <div class="toolbar"><button class="btn primary" id="addSubBtn">Add subject</button></div>
-      </div>
-    </details>
-
-    <details class="sec" id="topics">
-      <summary>
-        <span class="sum-text"><span class="sum-title">Topics</span>
-          <span class="sum-desc">The assignments inside each subject: what to write about, the total marks and the deadline.</span></span>
-        <span class="sum-side"><span class="count" id="cntTopic"></span><span class="chev">›</span></span>
-      </summary>
-      <div class="body">
-        <div id="topicList"></div>
-        <h3 class="form-title">Add a topic</h3>
-        <label for="topicSub">Subject</label>
-        <select id="topicSub"></select>
-        <label for="topicTitle">Title</label>
-        <input id="topicTitle" placeholder="e.g. Linked lists">
-        <label for="topicOverview">Overview <span class="muted">(what the assignment is about)</span></label>
-        <textarea id="topicOverview" rows="2"></textarea>
-        <label for="topicReq">Requirements <span class="muted">(the AI marks against these)</span></label>
-        <textarea id="topicReq" rows="3" placeholder="e.g. Explain insertion, deletion and traversal, with one diagram."></textarea>
-        <div class="formgrid">
-          <div><label for="topicMarks">Total marks</label><input id="topicMarks" type="number" min="1" step="1" value="20"></div>
-          <div><label for="topicDeadline">Deadline</label><input id="topicDeadline" type="date"></div>
-        </div>
-        <div id="topicCapRow">
-          <label for="topicCap">Places <span class="muted">(how many students can pick it; first come, first served)</span></label>
-          <input id="topicCap" type="number" min="1" max="500" step="1" value="1">
-        </div>
-        <div class="toolbar"><button class="btn primary" id="addTopicBtn">Add topic</button></div>
-
-        <h3 class="form-title">Add many topics at once</h3>
-        <p class="small muted">Adds to the subject picked above. Upload a CSV file, or paste rows below: one topic per line,
-          or columns in this order: <b>title, overview, requirements, marks, deadline, places</b>.
-          Only the title is needed; marks default to 20 and places to 1. Deadlines like 2027-03-31 or 31/03/2027.
-          A header row with those names is optional. Titles already in the subject are skipped.</p>
-        <label for="bulkFile">CSV file</label>
-        <input id="bulkFile" type="file" accept=".csv,text/csv,text/plain">
-        <label for="bulkText">Or paste topics</label>
-        <textarea id="bulkText" rows="5" placeholder="Linked lists&#10;Binary search trees&#10;Hash tables, Collisions and probing, Compare two strategies, 20, 2027-03-31, 2"></textarea>
-        <div class="toolbar"><button class="btn" id="bulkPreviewBtn">Check</button><button class="btn primary" id="bulkAddBtn" disabled>Add these topics</button></div>
-        <div id="bulkReport"></div>
-      </div>
-    </details>
-  </div>
-
-  <p class="note"><a class="link" href="password.html">Change password</a>&emsp;<button class="linklike" id="logoutBtn">Log out</button></p>
+  <section id="view-topics" aria-label="Subjects and topics" hidden>
+    <div class="bar"><button class="btn primary small" type="button" id="newSubject">Add subject</button></div>
+    <div id="subjectList"><p class="muted">Loading subjects…</p></div>
+  </section>
 </main>
 
-<div class="modal-bg" id="delModal"><div class="modal">
-  <h3>Delete this subject?</h3>
-  <p class="small muted">This deletes <b id="delName"></b> with all its topics and submissions. Type <b>delete</b> to confirm.</p>
-  <input id="delInput" placeholder="delete">
-  <div class="toolbar"><button class="btn danger" id="delConfirm" disabled>Delete subject</button><button class="btn" id="delCancel">Cancel</button></div>
-</div></div>
+<dialog id="subjectDialog" aria-labelledby="subjectDialogTitle"><form>
+  <h2 id="subjectDialogTitle">Add a subject</h2>
+  <label for="subName">Name</label><input id="subName" placeholder="e.g. Data Structures" maxlength="120" required>
+  <label for="subCode">Code <span class="optional">optional</span></label><input id="subCode" placeholder="e.g. CS201" maxlength="40">
+  <div id="subNewOnly">
+    <label for="subSec">Class</label><select id="subSec"></select>
+    <label for="subMode">Topics</label>
+    <select id="subMode">
+      <option value="single">Everyone does every topic</option>
+      <option value="multiple">Students pick one, first come, first served</option>
+      <option value="custom">Students can propose their own</option>
+    </select>
+  </div>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit">Save</button><button class="quiet" type="button" data-close>Cancel</button><button class="quiet danger push" type="button" id="subDelete">Delete subject</button></div>
+</form></dialog>
+
+<dialog id="topicDialog" aria-labelledby="topicDialogTitle"><form>
+  <h2 id="topicDialogTitle">Add a topic</h2>
+  <label for="topicTitle">Title</label><input id="topicTitle" placeholder="e.g. Linked lists" maxlength="200" required>
+  <label for="topicOverview">What it's about <span class="optional">optional</span></label><textarea id="topicOverview" rows="2" maxlength="5000"></textarea>
+  <label for="topicReq">Requirements <span class="optional">the AI marks against these</span></label>
+  <textarea id="topicReq" rows="3" maxlength="5000" placeholder="e.g. Explain insertion, deletion and traversal, with one diagram."></textarea>
+  <div class="formgrid">
+    <div><label for="topicMarks">Total marks</label><input id="topicMarks" type="number" min="1" step="1" required></div>
+    <div><label for="topicDeadline">Deadline <span class="optional">optional</span></label><input id="topicDeadline" type="date"></div>
+  </div>
+  <div id="topicCapRow"><label for="topicCap">Places <span class="optional">how many students can pick it</span></label><input id="topicCap" type="number" min="1" max="500" step="1"></div>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit">Save</button><button class="quiet" type="button" data-close>Cancel</button><button class="quiet push" type="button" id="openBulk">Add many at once</button></div>
+</form></dialog>
+
+<dialog id="bulkDialog" class="wide" aria-labelledby="bulkDialogTitle"><form>
+  <h2 id="bulkDialogTitle">Add many topics</h2>
+  <label for="bulkText">One title per line</label>
+  <textarea id="bulkText" rows="5" placeholder="Linked lists&#10;Binary search trees&#10;Hash tables"></textarea>
+  <label for="bulkFile">Or choose a CSV file</label>
+  <input id="bulkFile" type="file" accept=".csv,text/csv,text/plain">
+  <details class="fold"><summary>Adding marks, deadlines and more</summary>
+    <p class="small">Use these columns in this order: <b>title, overview, requirements, marks, deadline, places</b>. Only the title is needed. Marks default to 20 and places to 1. Write deadlines as 31/03/2027 or 2027-03-31.</p>
+  </details>
+  <div id="bulkReport" role="status"></div>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit" id="bulkAddBtn" disabled>Add topics</button><button class="quiet" type="button" data-close>Close</button></div>
+</form></dialog>
+
+<dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form>
+  <h2 id="deleteDialogTitle">Delete this subject?</h2>
+  <p>This deletes <b id="delName"></b> with all its topics and submissions.</p>
+  <label for="delInput">Type <b>delete</b> to confirm</label><input id="delInput" autocomplete="off" pattern="\s*delete\s*" required>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn danger" type="submit">Delete subject</button><button class="quiet" type="button" data-close>Cancel</button></div>
+</form></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="js/auth.js"></script>

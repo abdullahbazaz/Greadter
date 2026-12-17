@@ -9,59 +9,58 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="app">
 <header class="topbar">
   <div class="brand-wrap"><time class="today" aria-label="Today's date"></time><div class="brand">Greadter</div></div>
-  <nav><a href="index.html">Home</a></nav>
-</header>
-<main class="container">
-  <section class="notices" id="notices" aria-live="polite" hidden></section>
-  <details class="sec" open>
-    <summary><span><span class="n">1</span>Choose a subject</span><span class="chev">›</span></summary>
-    <div class="body"><div id="subjectGrid" class="rows"></div></div>
-  </details>
-
-  <details class="sec" open>
-    <summary><span><span class="n">2</span>Choose a topic</span><span class="chev">›</span></summary>
-    <div class="body"><div id="topicList"></div></div>
-  </details>
-
-  <details class="sec" open>
-    <summary><span><span class="n">3</span>Upload your work</span><span class="chev">›</span></summary>
-    <div class="body">
-      <p class="lede" id="uploadTopicInfo"></p>
-      <input id="stuName" placeholder="Name" readonly>
-      <div class="formgrid">
-        <div><input id="stuRoll" placeholder="Roll no." readonly></div>
-        <div><input id="stuReg" placeholder="Reg. no." readonly></div>
-      </div>
-      <select id="stuDept" disabled>
-        <option value="CSE">CSE</option>
-        <option value="ME">ME</option>
-        <option value="ECE">ECE</option>
-        <option value="CE">CE</option>
-      </select>
-      <input type="file" id="fileInput" multiple accept=".pdf,application/pdf">
-      <div class="drop" id="dropZone">Drop your PDF here, or click to choose</div>
-      <div class="small muted">PDF only, up to 8 MB and 20 pages each. Typed or scanned work is fine; export Word documents as PDF first.</div>
-      <div id="fileList" class="small muted"></div>
-      <div id="uploadMsg"></div>
-      <div class="toolbar"><button class="btn primary" id="uploadBtn" disabled>Upload files</button></div>
+  <details class="menu" id="accountMenu">
+    <summary>Account</summary>
+    <div class="menu-list">
+      <a href="password.html">Change password</a>
+      <a href="index.html">Home page</a>
+      <button type="button" id="logoutBtn">Log out</button>
     </div>
   </details>
+</header>
+<main class="container">
+  <h1 class="sr-only">Your assignments</h1>
+  <nav class="tabs" aria-label="Your assignments">
+    <a href="#hand-in">Hand in</a>
+    <a href="#work">Your work</a>
+  </nav>
+  <div id="loadError" role="status"></div>
+  <section id="notices" aria-label="News" aria-live="polite" hidden></section>
 
-  <details class="sec" open>
-    <summary><span>Your marks</span><span class="chev">›</span></summary>
-    <div class="body"><div id="marksheet"></div></div>
-  </details>
+  <section id="view-hand-in" aria-label="Hand in">
+    <ol class="steps flow">
+      <li><h2>Subject</h2><div id="subjectGrid"><p>Loading your subjects…</p></div></li>
+      <li><h2>Topic</h2><div id="topicList"></div></li>
+      <li><h2>Upload</h2>
+        <p id="uploadTopicInfo"></p>
+        <div id="uploadBox" hidden>
+          <input type="file" id="fileInput" multiple accept=".pdf,application/pdf" aria-label="Choose PDF files">
+          <div class="drop" id="dropZone">Drop your PDF here, or click to choose</div>
+          <p class="small">PDF, up to 8 MB and 20 pages.</p>
+          <div id="fileList"></div>
+          <div class="bar" id="uploadBar" hidden><button class="btn primary" type="button" id="uploadBtn">Hand in</button><span class="small" id="handingAs"></span></div>
+        </div>
+        <div id="uploadMsg" role="status"></div>
+      </li>
+    </ol>
+  </section>
 
-  <details class="sec">
-    <summary><span>Your submissions</span><span class="chev">›</span></summary>
-    <div class="body"><div id="mySubs"></div></div>
-  </details>
-
-  <p class="note"><a class="link" href="password.html">Change password</a>&emsp;<button class="linklike" id="logoutBtn">Log out</button></p>
+  <section id="view-work" aria-label="Your work" hidden>
+    <div id="mySubs"><p class="muted">Loading your work…</p></div>
+  </section>
 </main>
+
+<dialog id="customDialog" aria-labelledby="customDialogTitle"><form>
+  <h2 id="customDialogTitle">Propose a topic</h2>
+  <label for="customTopicTitle">Title</label><input id="customTopicTitle" maxlength="200" required>
+  <label for="customTopicSummary">What you'll write about</label><textarea id="customTopicSummary" rows="4" maxlength="5000" required></textarea>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit">Use this topic</button><button class="quiet" type="button" data-close>Cancel</button></div>
+</form></dialog>
+
 <script src="js/auth.js"></script>
 <script type="module" src="js/pages/student-upload.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>

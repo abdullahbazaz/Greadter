@@ -35,7 +35,7 @@ async function init(){
   if(!session) return;
   if(!subId){
     $("who").textContent = "No submission chosen";
-    $("meta").innerHTML = `Pick one from <a class="link" href="teacher.html#check">your submissions</a>.`;
+    $("meta").innerHTML = `Pick one from <a class="link" href="teacher.html">your submissions</a>.`;
     return;
   }
   const [ok, me] = await Promise.all([load(), api("/me")]);

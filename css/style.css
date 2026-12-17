@@ -65,7 +65,6 @@ h3{font-size:20px;margin-bottom:12px}
 p{margin:0 0 12px}
 .small{font-size:14px}
 .muted{color:var(--pencil)}
-.lede{font-size:18px;color:var(--pencil);max-width:60ch}
 
 /* ---------- hero ---------- */
 .hero{position:relative;padding:24px 0 40px}
@@ -127,26 +126,6 @@ button.linklike:hover{color:var(--red)}
 .sec[open]>summary .chev{transform:rotate(90deg)}
 .sec .body{padding:4px 0 32px}
 
-/* ---------- list rows ---------- */
-.rows{margin:0;padding:0}
-.rowline{
-  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;
-  padding:12px 12px 12px 14px;border-bottom:1px solid var(--rule);border-left:4px solid transparent;cursor:pointer;
-}
-.rowline:hover{background:var(--paper-hi)}
-.rowline .t{font-weight:700}
-.rowline .s{color:var(--pencil);font-size:14px;font-weight:400}
-.rowline.sel{border-left-color:var(--ink);background:var(--paper-hi)}
-.rowline.sel::after{content:"✓";font-family:var(--hand);font-weight:700;font-size:22px;color:var(--red);line-height:1}
-
-/* ---------- topic sheets ---------- */
-.topic{background:var(--paper-hi);border:1px solid var(--rule);border-radius:2px;padding:16px 18px;margin:0 0 12px}
-.topic.sel{border:2px solid var(--ink);padding:15px 17px}
-.topic h4{font-size:18px;margin:0 0 4px}
-.topic .spec{color:var(--pencil);font-size:14px;margin:0 0 8px}
-.topic p{margin:4px 0;font-size:15px}
-#topicList > h4{font-size:16px;margin:16px 0 8px}
-
 /* ---------- tables ---------- */
 .table-wrap{overflow-x:auto;margin:8px 0}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -158,7 +137,6 @@ tr:hover td{background:rgba(250,246,234,.7)}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 7px;border-radius:2px;margin:0 6px 4px 0;white-space:nowrap}
 .tag.pub{color:var(--green)}
 .tag.pub::before{content:"✓ "}
-.tag.unpub{color:var(--pencil);font-weight:400}
 .tag.late{border:1.5px solid var(--ink);color:var(--ink);padding:0 6px}
 .tag.ocr,.tag.ai{background:var(--highlight);color:var(--ink)}
 .tag.sim{background:var(--highlight-pink);color:var(--ink)}
@@ -167,9 +145,7 @@ tr:hover td{background:rgba(250,246,234,.7)}
 .mark{font-family:var(--hand);font-weight:700;font-size:24px;color:var(--red);line-height:1}
 
 /* ---------- feedback as margin notes ---------- */
-.feedback-wrong,.feedback-ok,.feedback-low{padding:8px 0 8px 14px;margin:8px 0;font-size:15px;border-left:3px solid}
-.feedback-wrong{border-color:var(--red)}
-.feedback-ok{border-color:var(--green)}
+.feedback-low{padding:8px 0 8px 14px;margin:8px 0;font-size:15px;border-left:3px solid}
 .feedback-low{border-color:var(--highlight);background:rgba(244,211,94,.18)}
 
 /* ---------- forms ---------- */
@@ -210,18 +186,6 @@ input[type="file"]{border-bottom:none;background:transparent;padding:8px 0}
 .alert.bad{border-color:var(--red);color:var(--red)}
 .alert.ok{border-color:var(--green);color:var(--green)}
 .note{font-size:15px;padding:16px 0;margin:24px 0 0}
-pre.preview{
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;
-  background:var(--paper-hi);border:1px solid var(--rule);padding:14px;margin:12px 0 0;
-  max-height:300px;overflow:auto;white-space:pre-wrap;
-}
-pre.preview:empty{display:none}
-
-/* ---------- modal ---------- */
-.modal-bg{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.4)}
-.modal-bg.show{display:flex}
-.modal{width:100%;max-width:440px;padding:24px;background:var(--paper);border:2px solid var(--ink)}
-.modal h3{margin:0 0 8px}
 
 /* ---------- how it works (home): a real sequence, numbered in the margin ---------- */
 .steps{list-style:none;margin:8px 0 0;padding:0;counter-reset:step}
@@ -236,14 +200,6 @@ pre.preview:empty{display:none}
 /* ---------- auth pages: a narrow form column ---------- */
 .form-col{max-width:420px;margin-top:24px}
 .form-col .toolbar{margin-top:20px}
-
-/* ---------- admin: blocks on one long sheet ---------- */
-.admin-block{padding:24px 0;border-top:2px solid var(--ink)}
-.admin-block:first-child{border-top:none;padding-top:0}
-.admin-block .formgrid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end}
-.admin-block .rowline{cursor:default}
-.admin-block .formgrid .btn{margin-bottom:8px;width:100%}
-.admin-footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:32px}
 
 /* ---------- small screens: narrow margin, numbers move inline ---------- */
 @media (max-width:720px){
@@ -269,9 +225,6 @@ pre.preview:empty{display:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
-
-/* tables rendered by the page scripts scroll sideways on phones */
-#marksheet,#reviewList,#simGroups .topic{overflow-x:auto}
 
 /* The drop area is the visible file picker; the real input stays keyboard-reachable. */
 #fileInput{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;min-height:0}
@@ -371,68 +324,6 @@ table.criteria td.num{text-align:right;white-space:nowrap;font-weight:700}
   .sheet{padding:12px 14px 18px;font-size:16px}
 }
 
-/* teacher's flag thresholds */
-.flag-settings{margin:8px 0 16px;padding:12px 16px;background:var(--paper-hi);border:1px solid var(--rule)}
-.flag-settings>summary{cursor:pointer;font-weight:700}
-.flag-row{margin:12px 0 4px}
-.flag-row label{margin:0 0 4px}
-.flag-input{display:flex;align-items:center;gap:12px}
-.flag-input input[type="range"]{flex:1;min-height:0;padding:0;border:none;background:transparent;accent-color:var(--ink);margin:0}
-.flag-input input[type="number"]{width:84px;margin:0}
-.flag-row p{margin:4px 0 0}
-
-/* ================= teacher dashboard: grouped by task ================= */
-.teach-hero{padding:8px 0 20px}
-.teach-hero h1{font-size:39px}
-.teach-hero p{font-size:18px;margin-top:8px}
-
-/* one subject picker drives the whole page */
-.scope{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 16px;margin:0 0 24px;background:var(--paper-hi);border:2px solid var(--ink)}
-.scope label{margin:0;font-size:16px}
-.scope select{margin:0}
-.scope p{margin:0;flex-basis:100%}
-.scope-field{display:flex;align-items:center;gap:10px;flex:1 1 300px;min-width:0}
-.scope-field select{flex:1 1 auto;min-width:0;width:auto}
-optgroup{font-weight:700;font-style:normal}
-
-/* what needs doing: a short checklist of jobs */
-.todo{margin:0 0 40px}
-.todo h2{font-size:20px;margin:0 0 6px}
-.todo-list{list-style:none;margin:0;padding:0}
-.todo-list li{border-bottom:1px solid var(--rule)}
-.todo-item{
-  display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 0;text-align:left;
-  background:none;border:none;font:inherit;font-size:17px;color:var(--ink);cursor:pointer;
-}
-.todo-item::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border:2px solid var(--ink);border-radius:2px}
-.todo-item:hover{color:var(--red)}
-.todo-item:hover::before{border-color:var(--red)}
-.todo-quiet,.todo-done{display:flex;gap:12px;padding:12px 0;color:var(--pencil);font-size:16px}
-.todo-quiet::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border:2px dashed var(--pencil);border-radius:2px}
-.todo-done::before{content:"✓";flex:none;width:18px;font-family:var(--hand);font-weight:700;font-size:22px;line-height:1;color:var(--green)}
-
-/* groups of sections */
-.group{margin:0 0 48px}
-.group-title{font-size:31px;margin:0 0 4px}
-.group-desc{color:var(--pencil);margin:0 0 16px;max-width:60ch}
-
-/* section headers carry a description and a count you can see while closed */
-.sec>summary{align-items:flex-start}
-.sum-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.sum-title{font-size:25px;font-weight:700}
-.sum-desc{font-size:15px;font-weight:400;color:var(--pencil);max-width:62ch}
-.sec>summary:hover .sum-desc{color:var(--pencil)}
-.sum-side{display:flex;align-items:center;gap:12px;flex:none;padding-top:4px}
-.count{font-size:14px;font-weight:700;padding:1px 9px;border:1.5px solid var(--ink);border-radius:2px;color:var(--ink);white-space:nowrap}
-.count:empty{display:none}
-.form-title{font-size:18px;margin:28px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
-.topic-group{font-size:16px;margin:16px 0 8px}
-
-@media (max-width:720px){
-  .sum-title{font-size:21px}
-  .scope-field{flex-basis:100%}
-}
-
 /* ================= PDF marking (review + student results) ================= */
 .ai-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 16px}
 .ai-bar p{margin:0}
@@ -487,15 +378,146 @@ optgroup{font-weight:700;font-style:normal}
 .pdfm-pins{position:absolute;top:8px;right:8px;z-index:4;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:45%;pointer-events:auto}
 .pdfm-pins .pdfm-num{position:static;transform:none}
 
-/* corrections after publishing, and student notices */
+/* corrections after publishing */
 .correct-box{margin-top:12px;padding:12px 14px;border:2px dashed var(--red);background:var(--paper)}
 .history{list-style:none;margin:0;padding:0}
 .history li{padding:8px 0;border-bottom:1px solid var(--rule)}
 .history p{margin:0 0 2px}
 .corrected{margin:6px 0;padding:6px 10px;border-left:3px solid var(--red);background:rgba(179,33,43,.06)}
-.notices{margin:0 0 28px;padding:12px 16px;background:var(--paper-hi);border:2px solid var(--ink)}
-.notices h2{font-size:18px;margin:0 0 6px}
-.notices ul{list-style:none;margin:0 0 4px;padding:0}
-.notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:8px 0 8px 12px;border-bottom:1px solid var(--rule);border-left:3px solid var(--green)}
-.notice-corrected{border-left-color:var(--red)}
-.notice .toolbar{margin:0}
+
+/* ================= dashboards: admin, teacher, student =================
+   One view at a time, one list per thing, details inside the row, forms in dialogs.
+   Plain paper: the ruled lines would run through the text of these dense screens. */
+body.app{background-image:none}
+.app .container:not(.wide){padding-top:20px}
+.app .container:not(.wide) > *{max-width:none}
+.app h2{font-size:20px;margin:32px 0 8px}
+.app section > h2:first-child,.app dialog h2,.steps.flow h2{margin-top:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+.menu{position:relative}
+.menu>summary{list-style:none;cursor:pointer;padding:8px 0;font-size:15px;text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:2px;text-underline-offset:4px}
+.menu>summary::-webkit-details-marker{display:none}
+.menu>summary:hover{text-decoration-color:var(--red)}
+.menu-list{position:absolute;right:0;top:100%;min-width:200px;padding:6px 0;background:var(--paper);border:2px solid var(--ink)}
+.menu-list a,.menu-list button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 16px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);text-decoration:none;cursor:pointer}
+.menu-list a:hover,.menu-list button:hover{background:var(--paper-hi)}
+.menu-list :focus-visible,.tabs a:focus-visible,.item>summary:focus-visible{outline-offset:-3px;box-shadow:none}
+
+.tabs{display:flex;gap:28px;margin-bottom:28px;border-bottom:1px solid var(--rule);overflow-x:auto}
+.tabs a{display:flex;align-items:center;gap:6px;min-height:48px;font-size:18px;font-weight:700;color:var(--pencil);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--ink)}
+.num{font-weight:400}
+
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.filters > *{flex:1 1 180px;width:auto;min-width:0;margin:0}
+body[data-view="topics"] .only-submissions{display:none}
+
+/* a short row of choices; the filled one is on */
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{min-height:40px;padding:0 14px;border:0;border-radius:3px;background:none;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}
+.chips button:hover{background:var(--paper-hi)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+/* the quieter action beside a main one */
+.quiet{min-height:36px;padding:0 2px;border:0;background:none;font:inherit;font-size:15px;color:var(--pencil);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:2px;text-underline-offset:4px}
+.quiet:hover,.quiet.danger{color:var(--red)}
+.quiet:hover{text-decoration-color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:16px 0}
+.push{margin-left:auto}
+.problem{color:var(--red)}
+input::file-selector-button{min-height:36px;margin-right:12px;padding:0 14px;border:2px solid var(--ink);border-radius:3px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.optional{font-weight:400;font-size:14px;color:var(--pencil)}
+
+.group-head{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;margin-top:36px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.group-head h2{margin:0}
+.group-head .under{display:block}
+.group-head > :last-child{flex:none}
+.group-head + p{margin-top:12px}
+.item-main{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.item-title{font-weight:700}
+.item-meta{font-size:14px;font-weight:400;color:var(--pencil)}
+
+/* a row that opens */
+.item{border-bottom:1px solid var(--rule)}
+.item>summary{list-style:none;display:flex;align-items:center;gap:16px;min-height:60px;padding:8px 0;cursor:pointer}
+.item>summary::-webkit-details-marker{display:none}
+.item>summary:hover .item-title{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
+.item>summary::after{content:"\203A";flex:none;width:14px;font-size:22px;line-height:1;text-align:center;color:var(--pencil);transition:transform .15s}
+.item[open]>summary::after{transform:rotate(90deg)}
+.item-side{text-align:right;font-size:15px;color:var(--pencil)}
+.item-body{padding:4px 0 12px}
+.item-body p{max-width:65ch;white-space:pre-line}
+.code{font-size:18px;letter-spacing:.04em;user-select:all}
+.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 16px;margin:0;padding:0;border:0}
+.ticks legend{padding:0;font-weight:700}
+.ticks .tick,.listbar .tick{min-height:36px;margin:0}
+
+/* a plain row with its actions */
+.line{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.line-actions{display:flex;align-items:center;gap:16px;flex:none}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 190px 220px;min-height:64px}
+.work .line-actions{justify-content:flex-end}
+#notices{margin-bottom:24px;padding:4px 16px;background:var(--paper-hi)}
+#notices .line:last-child{border-bottom:0}
+
+.fold{margin:16px 0}
+.fold>summary{width:fit-content;min-height:36px;cursor:pointer;color:var(--pencil);font-size:15px;line-height:36px}
+.fold>summary:hover{color:var(--ink)}
+.fold>p{max-width:65ch}
+
+/* submissions */
+.listbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;min-height:52px;margin-top:12px;border-bottom:2px solid var(--ink)}
+.subs{list-style:none;margin:0;padding:0}
+.subs > .muted{padding:24px 0}
+.sub{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.2fr) auto;align-items:center;gap:4px 16px;min-height:64px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.sub > input{margin:0}
+.sub-who .item-meta,.sub-what .item-meta{display:block}
+.sub-act{display:flex;align-items:center;justify-content:flex-end;gap:14px;min-width:68px}
+.flags{display:block;margin-top:2px}
+.flags .tag{margin-bottom:0}
+.flag-row{margin:16px 0;max-width:520px}
+.flag-input{display:flex;align-items:center;gap:12px}
+.flag-input input{margin:0}
+.flag-input input[type="range"]{flex:1;min-height:0;padding:0;border:none;background:transparent;accent-color:var(--ink)}
+.flag-input input[type="number"]{width:84px}
+
+/* student: hand in, in three numbered steps */
+.steps.flow{margin:0}
+.steps.flow li{padding:20px 0 24px}
+.steps.flow li:first-child{border-top:0;padding-top:0}
+.steps.flow li:first-child::before{top:-4px}
+.steps.flow p{margin:0 0 8px}
+.steps.flow .chosen p:not(.item-meta){color:var(--ink);white-space:pre-line}
+.chosen h3{margin:0 0 2px;font-size:18px}
+.chosen .item-meta{margin-bottom:8px}
+.own-topic{margin-top:16px}
+#uploadMsg:empty,#fileList:empty{display:none}
+
+dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;color:var(--ink);background:var(--paper);border:2px solid var(--ink)}
+dialog.wide{width:min(680px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .bar{margin-bottom:0}
+dialog .bar + p{margin:16px 0 0}
+.form-msg{margin:8px 0 0;color:var(--red)}
+.form-msg:empty{display:none}
+.preview-table{max-height:240px;overflow:auto}
+
+@media (max-width:720px){
+  .tabs{gap:20px}
+  .tabs a{font-size:16px}
+  .chips button{min-height:44px;padding:0 11px}
+  .quiet,.app .btn.small,.fold>summary,.ticks .tick,.listbar .tick,.app .link{min-height:44px}
+  .fold>summary{line-height:44px}
+  .app .line .link,.app .sub .link{display:inline-flex;align-items:center}
+  .filters > *{flex-basis:140px}
+  .item-side{max-width:45%}
+  .steps.flow li{padding-left:34px}
+  .sub{grid-template-columns:20px minmax(0,1fr) auto;align-items:start}
+  .sub-what,.sub-result{grid-column:2 / -1}
+  .sub-act{grid-column:3;grid-row:1}
+  .work{grid-template-columns:minmax(0,1fr) auto}
+  .work .line-actions{grid-column:1 / -1;justify-content:flex-start}
+}

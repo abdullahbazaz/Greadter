@@ -1,191 +1,191 @@
-// Admin panel — live API backend (Neon via Vercel). Requires js/auth.js.
-let session = null;
+// Admin panel: live API backend (Neon via Vercel). Requires js/auth.js.
 let teachers = [], sections = [], subjects = [], departments = [];
+let subjectSection = null;   // the section the "Add a subject" dialog adds to
 
 function init(){
   const s = getSession();
-  if(!s || s.userType !== "admin" || !s.token){
-    $("adminLoginView").hidden = false;
-    $("goAdminLogin").onclick = ()=>{ location.href = LOGIN_PAGE.admin; };
-    return;
-  }
-  session = s;
+  if(!s || s.userType !== "admin" || !s.token){ $("adminLoginView").hidden = false; return; }
+  $("guestNav").hidden = true; $("accountMenu").hidden = false;
   $("adminDashboardView").hidden = false;
-  $("adminLogoutBtn").onclick = logout;
+  setupMenu();
+  setupViews(["teachers", "sections", "students", "ai"]);
   loadAll();
 }
 
-// One parallel fetch per resource (previously /teachers was fetched four times per render).
 async function loadAll(){
   const [t, sec, sub, dep] = await Promise.all([api("/teachers"), api("/sections"), api("/subjects"), api("/departments")]);
-  departments = (dep && dep.departments) || [];
-  teachers = (t && t.teachers) || [];
-  sections = (sec && sec.sections) || [];
-  subjects = (sub && sub.subjects) || [];
-  renderAiUsage();
-  renderDepartments(); renderSections(); renderPending(); renderTeachers(); renderSubjects(); renderRoster(); renderAccounts();
+  if(showLoadError([t, sec, sub, dep], loadAll)) return;
+  teachers = t.teachers || []; sections = sec.sections || []; subjects = sub.subjects || []; departments = dep.departments || [];
+  renderPending(); renderTeachers(); renderSections(); renderAiUsage();
 }
 
-async function post(path, body){
+// For one-click actions outside a dialog: reports a failure, then refreshes the lists.
+async function act(path, body){
   const r = await api(path, { method:"POST", body: JSON.stringify(body) });
-  if(r && !r.ok) alert(r.error || "Request failed");
-  return r;
+  if(problemIn(r)) alert(problemIn(r));
+  await loadAll();
+}
+const send = (path, body) => api(path, { method:"POST", body: JSON.stringify(body) });
+
+const isGraduated = s => semesterText(s.batch_year) === "graduated";
+const sectionName = s => [s.batch_year, s.name].filter(Boolean).join(" ");
+const fold = (label, items) => {
+  const d = document.createElement("details"); d.className = "fold";
+  d.innerHTML = `<summary>${esc(label)}</summary>`; d.append(...items); return d;
+};
+
+// ---- teachers ----
+function renderPending(){
+  const box = $("pendingTeachers"), pending = teachers.filter(t=>t.status === "pending");
+  $("cntPending").textContent = pending.length || "";
+  box.innerHTML = pending.length ? `<h2>Waiting for approval</h2>` : "";
+  pending.forEach(t=>{
+    const d = document.createElement("div"); d.className = "line";
+    d.innerHTML = `<span class="item-main"><span class="item-title">${esc(t.name)}</span><span class="item-meta">${esc([t.email, t.dept].filter(Boolean).join(", "))}</span></span>
+      <span class="line-actions"><button class="btn ok small" type="button" data-yes>Approve</button><button class="quiet" type="button" data-no>Reject</button></span>`;
+    d.querySelector("[data-yes]").onclick = ()=>act("/teacher_approve", { id:t.id, status:"active" });
+    d.querySelector("[data-no]").onclick = ()=>act("/teacher_approve", { id:t.id, status:"inactive" });
+    box.appendChild(d);
+  });
+  if(pending.length) box.insertAdjacentHTML("beforeend", `<h2>All teachers</h2>`);
 }
 
-function row(html){ const d = document.createElement("div"); d.className = "rowline"; d.innerHTML = html; return d; }
+function renderTeachers(){
+  const box = $("teacherList"); box.innerHTML = "";
+  const active = teachers.filter(t=>t.status === "active"), inactive = teachers.filter(t=>t.status === "inactive");
+  active.forEach(t=>box.appendChild(teacherItem(t)));
+  if(!active.length) box.innerHTML = `<p class="muted">No teachers yet. They sign up themselves, then you approve them here.</p>`;
+  if(inactive.length) box.appendChild(fold(`Inactive (${inactive.length})`, inactive.map(t=>{
+    const d = document.createElement("div"); d.className = "line";
+    d.innerHTML = `<span class="item-main"><span class="item-title">${esc(t.name)}</span><span class="item-meta">${esc(t.email)}</span></span><button class="quiet" type="button">Activate</button>`;
+    d.querySelector("button").onclick = ()=>act("/teacher_approve", { id:t.id, status:"active" });
+    return d;
+  })));
+}
+
+function teacherItem(t){
+  const mine = new Set(t.section_ids || []);
+  const taught = sections.filter(s=>mine.has(s.id));
+  const choices = sections.filter(s=>!isGraduated(s) || mine.has(s.id));
+  const d = listItem("t:" + t.id, {
+    title: esc(t.name),
+    meta: esc(t.email),
+    side: taught.length ? esc(taught.map(s=>[s.dept_code, sectionName(s)].filter(Boolean).join(" ").replace(/ /g, "\u00a0")).join(", ")) : "No sections",
+    body: `${choices.length
+      ? `<fieldset class="ticks"><legend>Teaches</legend>${choices.map(s=>`<label class="tick"><input type="checkbox" value="${esc(s.id)}" ${mine.has(s.id) ? "checked" : ""}> ${esc(sectionLabel(s))}</label>`).join("")}</fieldset>`
+      : `<p class="muted">Add a section first, then choose which ones this teacher has.</p>`}
+      <div class="bar">${choices.length ? `<button class="btn primary small" type="button" data-save>Save sections</button>` : ""}<button class="quiet" type="button" data-off>Deactivate</button></div>`,
+  });
+  const save = d.querySelector("[data-save]");
+  if(save) save.onclick = async ()=>{
+    save.disabled = true;
+    openItems.delete("t:" + t.id);
+    await act("/teacher_sections", { teacher_id:t.id, section_ids:[...d.querySelectorAll("input:checked")].map(c=>c.value) });
+  };
+  d.querySelector("[data-off]").onclick = ()=>{
+    if(confirm(`Deactivate ${t.name}? They're logged out now and can't log in until you activate them again.`)) act("/teacher_approve", { id:t.id, status:"inactive" });
+  };
+  return d;
+}
+
+// ---- sections, grouped by department, with their subjects inside ----
+function renderSections(){
+  const box = $("sectionList"); box.innerHTML = "";
+  if(!departments.length){ box.innerHTML = `<p class="muted">Start by adding a department, such as Computer Science. Then add its sections.</p>`; $("newSection").disabled = true; return; }
+  $("newSection").disabled = false;
+  departments.forEach(dp=>{
+    const mine = sections.filter(s=>s.department_id === dp.id || s.dept_code === dp.code);
+    const now = mine.filter(s=>!isGraduated(s)), past = mine.filter(isGraduated);
+    const head = document.createElement("div"); head.className = "group-head";
+    head.innerHTML = `<h2>${esc(dp.name)} <span class="item-meta">${esc(dp.code)}</span></h2><button class="quiet" type="button" aria-label="Delete ${esc(dp.name)}">Delete</button>`;
+    head.querySelector("button").onclick = ()=>{
+      if(confirm(`Delete department "${dp.name}"? This also deletes its sections, their subjects and all submissions.`)) act("/departments", { id:dp.id, action:"delete" });
+    };
+    box.appendChild(head);
+    now.forEach(s=>box.appendChild(sectionItem(s)));
+    if(!now.length) box.insertAdjacentHTML("beforeend", `<p class="muted">No sections yet.</p>`);
+    if(past.length) box.appendChild(fold(`Graduated (${past.length})`, past.map(sectionItem)));
+  });
+}
+
+function sectionItem(s){
+  const subs = subjects.filter(x=>x.section_id === s.id);
+  const d = listItem("s:" + s.id, {
+    title: esc(sectionName(s)),
+    meta: esc(semesterText(s.batch_year) || "No admission year set"),
+    side: subs.length ? `${subs.length} ${subs.length === 1 ? "subject" : "subjects"}` : "No subjects",
+    body: `<p>Join code <b class="code">${esc(s.join_code)}</b></p>
+      ${subs.map(x=>`<div class="line"><span>${esc(x.name)}${x.code ? ` <span class="item-meta">${esc(x.code)}</span>` : ""}</span><button class="quiet" type="button" data-sub="${esc(x.id)}" aria-label="Delete ${esc(x.name)}">Delete</button></div>`).join("")}
+      <div class="bar"><button class="btn small" type="button" data-add>Add subject</button><button class="quiet" type="button" data-del>Delete section</button></div>`,
+  });
+  d.querySelectorAll("[data-sub]").forEach(b=>{ b.onclick = ()=>{
+    const x = subs.find(y=>y.id === b.dataset.sub);
+    if(confirm(`Delete subject "${x.name}"? This also deletes its topics and submissions.`)) act("/subjects", { id:x.id, action:"delete" });
+  }; });
+  d.querySelector("[data-add]").onclick = ()=>{
+    subjectSection = s; $("subjectDialogTitle").textContent = `Add a subject to ${[s.dept_code, sectionName(s)].filter(Boolean).join(" ")}`;
+    $("subjName").value = ""; $("subjCode").value = ""; openDialog("subjectDialog");
+  };
+  d.querySelector("[data-del]").onclick = ()=>{
+    if(confirm(`Delete section "${sectionLabel(s)}"? This also deletes its subjects and their submissions.`)) act("/sections", { id:s.id, action:"delete" });
+  };
+  return d;
+}
+
+$("newSection").onclick = ()=>{
+  const cur = $("secDep").value;
+  $("secDep").innerHTML = departments.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+  if(departments.some(d=>d.id === cur)) $("secDep").value = cur;
+  // The four batches currently in semesters 1 to 8.
+  $("secBatch").innerHTML = activeBatches().map(y=>`<option value="${y}">${y} (${esc(semesterText(y))})</option>`).join("");
+  $("secName").value = "";
+  openDialog("sectionDialog");
+};
+dialogForm("sectionDialog", async ()=>{
+  const r = await send("/sections", { name:$("secName").value.trim().toUpperCase(), department_id:$("secDep").value, batch_year:+$("secBatch").value });
+  if(r && r.ok) await loadAll();
+  return problemIn(r);
+});
+$("bulkSecBtn").onclick = async ()=>{
+  const dep = departments.find(d=>d.id === $("secDep").value), years = activeBatches();
+  if(!dep || !confirm(`Add sections A and B to ${dep.name} for ${years.join(", ")}? Ones that already exist are kept.`)) return;
+  const r = await send("/sections", { action:"bulk", department_id:dep.id, batch_years:years, names:["A","B"] });
+  if(problemIn(r)){ $("sectionDialog").querySelector(".form-msg").textContent = problemIn(r); return; }
+  $("sectionDialog").close(); await loadAll();
+};
+
+$("newDepartment").onclick = ()=>{ $("depName").value = ""; $("depCode").value = ""; openDialog("departmentDialog"); };
+dialogForm("departmentDialog", async ()=>{
+  const r = await send("/departments", { name:$("depName").value.trim(), code:$("depCode").value.trim() });
+  if(r && r.ok) await loadAll();
+  return problemIn(r);
+});
+dialogForm("subjectDialog", async ()=>{
+  const r = await send("/subjects", { name:$("subjName").value.trim(), code:$("subjCode").value.trim(), section_id:subjectSection.id, assignment_mode:"single" });
+  if(r && r.ok) await loadAll();
+  return problemIn(r);
+});
 
 // ---- AI usage and spending limits ----
 async function renderAiUsage(){
   const box = $("aiUsage");
   const r = await api("/ai_usage");
-  if(!r || !r.ok){ box.innerHTML = `<p class="small muted">${esc((r && r.error) || "Usage couldn't be loaded.")}</p>`; return; }
-  const usd = n => `US$${(Number(n) || 0).toFixed(2)}`;
+  if(!r || !r.ok){ box.innerHTML = `<p class="muted">${esc((r && r.error) || "Usage couldn't be loaded.")}</p>`; return; }
+  const usd = n => `$${(Number(n) || 0).toFixed(2)}`;
   const L = r.limits, pct = Math.min(100, Math.round(100 * (r.today.cost / L.dailyBudgetUsd)));
   box.innerHTML = `
+    <h2>${usd(r.today.cost)} of ${usd(L.dailyBudgetUsd)} used today</h2>
     <div class="meter" role="img" aria-label="${pct}% of today's budget used"><span style="width:${pct}%"></span></div>
-    <p><b>${usd(r.today.cost)}</b> of today's ${usd(L.dailyBudgetUsd)} budget used, by ${r.today.checks} ${r.today.checks === 1 ? "check" : "checks"}${r.running ? `; ${r.running} running now` : ""}.</p>
-    <p class="small">This month: ${usd(r.month.cost)} across ${r.month.checks} checks${r.month.checks ? `, about ${usd(r.month.cost / r.month.checks)} each` : ""}. Model: ${esc(r.model)}.</p>
-    <p class="small muted">Limits: ${usd(L.dailyBudgetUsd)} a day for the whole site, ${L.perTeacherPerDay} checks per person per day, ${L.maxConcurrent} at once. Budgets reset at 00:00 UTC.</p>
-    ${r.top.length ? `<div class="table-wrap"><table><tr><th>Most checks this month</th><th>Checks</th><th>Cost</th></tr>${r.top.map(t=>
-      `<tr><td>${esc(t.name || t.staff_id)}</td><td>${esc(t.checks)}</td><td>${usd(t.cost)}</td></tr>`).join("")}</table></div>` : ""}`;
+    <p class="muted">${usd(r.month.cost)} this month, for ${r.month.checks} ${r.month.checks === 1 ? "check" : "checks"}${r.running ? `. ${r.running} running now` : ""}.</p>
+    ${r.top.length ? `<table><tr><th>This month</th><th>Checks</th><th>Cost</th></tr>${r.top.map(t=>
+      `<tr><td>${esc(t.name || t.staff_id)}</td><td>${esc(t.checks)}</td><td>${usd(t.cost)}</td></tr>`).join("")}</table>` : ""}
+    <details class="fold"><summary>Limits</summary>
+      <p>${usd(L.dailyBudgetUsd)} a day for the whole site, ${L.perTeacherPerDay} checks per person per day, ${L.maxConcurrent} at once. The day starts at 00:00 UTC.</p>
+      <p>Model: ${esc(r.model)}. Costs are estimates in US dollars from list prices. Change these in the Vercel project settings.</p>
+    </details>`;
 }
 
-// ---- departments ----
-function renderDepartments(){
-  const box = $("departmentList"); box.innerHTML = "";
-  const sel = $("secDep"); const cur = sel.value;
-  sel.innerHTML = departments.length ? '<option value="">Pick department</option>' : '<option value="">Add a department first</option>';
-  departments.forEach(dp=>{
-    const d = row(`<span class="t">${esc(dp.name)} <span class="s">${esc(dp.code)}</span></span><span><button class="linklike">Delete</button></span>`);
-    d.querySelector("button").onclick = async ()=>{
-      if(!confirm(`Delete department "${dp.name}"? This also deletes its sections, their subjects and all submissions.`)) return;
-      await post("/departments", { id: dp.id, action:"delete" });
-      await loadAll();
-    };
-    box.appendChild(d);
-    const o = document.createElement("option"); o.value=dp.id; o.textContent=`${dp.code} — ${dp.name}`; sel.appendChild(o);
-  });
-  if([...sel.options].some(o=>o.value===cur)) sel.value = cur;
-  if(!departments.length) box.innerHTML = `<div class="muted small">None.</div>`;
-}
-$("addDepBtn").onclick = async ()=>{
-  const nm = $("depName").value.trim(); const cd = $("depCode").value.trim();
-  if(!nm || !cd){ alert("Enter name and code"); return; }
-  const r = await post("/departments", { name:nm, code:cd });
-  if(r && r.ok){ $("depName").value=""; $("depCode").value=""; await loadAll(); }
-};
-
-// ---- sections ----
-const secLabel = id => sectionLabel(sections.find(s=>s.id===id)) || id;
-function renderSections(){
-  const box = $("sectionList"); box.innerHTML = "";
-  const sel = $("subjSec"); const curSub = sel.value;
-  sel.innerHTML = '<option value="">Pick section</option>';
-  // Batch picker: the 4 batches currently in semesters 1–8.
-  const bsel = $("secBatch"); const curB = bsel.value;
-  bsel.innerHTML = activeBatches().map(y=>`<option value="${y}">Admitted ${y}, ${esc(semesterText(y))}</option>`).join("");
-  if(curB) bsel.value = curB;
-  sections.forEach(s=>{
-    const sem = semesterText(s.batch_year);
-    const d = row(`<span class="t">${esc(sectionLabel(s))} <span class="s">join code ${esc(s.join_code)}${s.batch_year?"":", no admission year set"}</span></span>
-      <span><button class="linklike">Delete</button></span>`);
-    if(sem === "graduated") d.style.opacity = ".55";
-    d.querySelector("button").onclick = async ()=>{
-      if(!confirm(`Delete section "${sectionLabel(s)}"? This also deletes its subjects and their submissions.`)) return;
-      await post("/sections", { id: s.id, action:"delete" });
-      await loadAll();
-    };
-    box.appendChild(d);
-    const o = document.createElement("option"); o.value=s.id; o.textContent=sectionLabel(s); sel.appendChild(o);
-  });
-  if([...sel.options].some(o=>o.value===curSub)) sel.value = curSub;
-  if(!sections.length){ box.innerHTML = `<div class="muted small">None.</div>`; sel.innerHTML = `<option value="">No sections</option>`; }
-}
-$("addSecBtn").onclick = async ()=>{
-  if(!$("secDep").value){ alert("Pick a department"); return; }
-  const nm = $("secName").value.trim().toUpperCase(); if(!nm){ alert("Enter section name, e.g. A"); return; }
-  // Join code is generated server-side with a secure random value.
-  const r = await post("/sections", { name:nm, department_id:$("secDep").value, batch_year:+$("secBatch").value });
-  if(r && r.ok){ $("secName").value=""; await loadAll(); }
-};
-$("bulkSecBtn").onclick = async ()=>{
-  const dep = departments.find(d=>d.id===$("secDep").value);
-  if(!dep){ alert("Pick a department"); return; }
-  const years = activeBatches();
-  if(!confirm(`Create sections A and B for ${dep.code} batches ${years.join(", ")}? Existing ones are kept.`)) return;
-  const r = await post("/sections", { action:"bulk", department_id:dep.id, batch_years:years, names:["A","B"] });
-  if(r && r.ok){ alert(`Created ${r.created} section(s), ${r.skipped} already existed.`); await loadAll(); }
-};
-
-// ---- pending teachers ----
-function renderPending(){
-  const box = $("pendingTeachers"); box.innerHTML = "";
-  const pending = teachers.filter(t=>t.status==="pending");
-  if(!pending.length){ box.innerHTML = `<div class="muted small">None.</div>`; return; }
-  pending.forEach(t=>{
-    const d = row(`<span class="t">${esc(t.name)}</span><span class="s">${esc(t.email)}, ${esc(t.dept)}</span>
-      <span><button class="btn ok small" data-act="apr">Approve</button> <button class="btn danger small" data-act="rej">Reject</button></span>`);
-    d.querySelector('[data-act="apr"]').onclick = async ()=>{ await post("/teacher_approve", { id:t.id, status:"active" }); await loadAll(); };
-    d.querySelector('[data-act="rej"]').onclick = async ()=>{ await post("/teacher_approve", { id:t.id, status:"inactive" }); await loadAll(); };
-    box.appendChild(d);
-  });
-}
-
-// ---- teachers ----
-function renderTeachers(){
-  const box = $("teacherList"); box.innerHTML = "";
-  teachers.forEach(t=>{
-    const assigned = (t.section_ids||[]).map(secLabel).join(", ") || "no sections";
-    const d = row(`<span class="t">${esc(t.name)} <span class="s">${esc(t.email)}, ${esc(t.status)}. Teaches: ${esc(assigned)}</span></span>
-      <span><button class="linklike">Assign sections</button></span>`);
-    const picker = document.createElement("div");
-    picker.className = "topic"; picker.hidden = true;
-    d.querySelector("button").onclick = ()=>{
-      if(!sections.length){ alert("Create a section first."); return; }
-      if(!picker.hidden){ picker.hidden = true; return; }
-      const mine = new Set(t.section_ids||[]);
-      picker.innerHTML = sections.filter(s=>semesterText(s.batch_year)!=="graduated" || mine.has(s.id)).map(s=>
-        `<label class="small" style="display:block"><input type="checkbox" style="width:auto" value="${esc(s.id)}" ${mine.has(s.id)?"checked":""}> ${esc(sectionLabel(s))}</label>`).join("") +
-        `<div class="toolbar"><button class="btn primary small" data-save>Save</button><button class="btn small" data-cancel>Cancel</button></div>`;
-      picker.querySelector("[data-cancel]").onclick = ()=>{ picker.hidden = true; };
-      picker.querySelector("[data-save]").onclick = async ()=>{
-        const ids = [...picker.querySelectorAll("input:checked")].map(c=>c.value);
-        const r = await post("/teacher_sections", { teacher_id:t.id, section_ids:ids });
-        if(r && r.ok) await loadAll();
-      };
-      picker.hidden = false;
-    };
-    box.appendChild(d); box.appendChild(picker);
-  });
-  if(!teachers.length) box.innerHTML = `<div class="muted small">No teachers.</div>`;
-}
-
-// ---- subjects ----
-function renderSubjects(){
-  const box = $("subjectList"); box.innerHTML = "";
-  subjects.forEach(s=>{
-    const d = row(`<span class="t">${esc(s.name)} <span class="s">${esc([s.code, s.section_id?secLabel(s.section_id):"no section", (s.assignment_mode||"single")+" topic mode"].filter(Boolean).join(", "))}</span></span>
-      <span><button class="linklike">Delete</button></span>`);
-    d.querySelector("button").onclick = async ()=>{
-      if(!confirm(`Delete subject "${s.name}"? This also deletes its topics and submissions.`)) return;
-      await post("/subjects", { id:s.id, action:"delete" });
-      await loadAll();
-    };
-    box.appendChild(d);
-  });
-  if(!subjects.length) box.innerHTML = `<div class="muted small">None.</div>`;
-}
-$("addSubjBtn").onclick = async ()=>{
-  const sid = $("subjSec").value; if(!sid){ alert("Pick a section"); return; }
-  const nm = $("subjName").value.trim(); if(!nm){ alert("Enter subject name"); return; }
-  const r = await post("/subjects", { name:nm, code:$("subjCode").value.trim(), section_id:sid, assignment_mode:"single" });
-  if(r && r.ok){ $("subjName").value=""; $("subjCode").value=""; await loadAll(); }
-};
-
-// ---- roster ----
-function renderRoster(){
-  $("rosterList").innerHTML = `<div class="muted small">Imported students have no password until they complete student signup with the same reg. no. and roll no.</div>`;
-}
+// ---- student roster ----
 // Columns by header name when there is a header row, otherwise in the documented order.
 const ROSTER_COLS = { reg:/^reg/i, name:/^(full_?)?name$/i, roll:/^roll/i, dept:/^dep/i, email:/mail/i, section:/^sec/i, year:/year|batch/i };
 function rosterRows(table){
@@ -202,16 +202,17 @@ function rosterRows(table){
 }
 
 $("importRoster").onclick = ()=>{
-  const f = $("rosterFile").files[0]; if(!f){ alert("Select a CSV"); return; }
+  const f = $("rosterFile").files[0];
+  if(!f){ $("rosterReport").innerHTML = `<div class="alert bad">Choose a CSV file first.</div>`; return; }
   const reader = new FileReader();
   reader.onload = async e=>{
     const rows = rosterRows(parseCSV(e.target.result));
-    if(!rows.length){ $("rosterList").innerHTML = `<div class="alert bad">That file has no student rows.</div>`; return; }
+    if(!rows.length){ $("rosterReport").innerHTML = `<div class="alert bad">That file has no student rows.</div>`; return; }
     const sum = { added:0, updated:0, unchanged:0, failed:[], no_section:[] };
     $("importRoster").disabled = true;
     try{
       for(let i = 0; i < rows.length; i += 50){
-        $("rosterList").innerHTML = `<div class="alert">Importing rows ${i + 1}–${Math.min(i + 50, rows.length)} of ${rows.length}…</div>`;
+        $("rosterReport").innerHTML = `<div class="alert">Importing ${Math.min(i + 50, rows.length)} of ${rows.length}…</div>`;
         const r = await api("/roster", { method:"POST", body: JSON.stringify({ action:"import", rows: rows.slice(i, i + 50) }) });
         if(!r) return;
         if(!r.ok){ sum.failed.push(...rows.slice(i, i + 50).map(x=>({ reg:x.reg, error:r.error || "Import failed" }))); continue; }
@@ -220,29 +221,13 @@ $("importRoster").onclick = ()=>{
       }
     } finally { $("importRoster").disabled = false; }
     const list = items => `<ul class="small">${items.join("")}</ul>`;
-    $("rosterList").innerHTML = `
-      <div class="alert ${sum.failed.length ? "bad" : "ok"}">Imported ${rows.length} row(s): ${sum.added} added, ${sum.updated} updated, ${sum.unchanged} already up to date${sum.failed.length ? `, ${sum.failed.length} not imported` : ""}.</div>
-      ${sum.no_section.length ? `<div class="alert"><b>${sum.no_section.length} student(s) have no section yet</b>, because these sections don't exist. Create them under Sections, then import the same file again.
+    $("rosterReport").innerHTML = `
+      <div class="alert ${sum.failed.length ? "bad" : "ok"}">${sum.added} added, ${sum.updated} updated, ${sum.unchanged} already up to date${sum.failed.length ? `, ${sum.failed.length} not imported` : ""}.</div>
+      ${sum.no_section.length ? `<div class="alert"><b>${sum.no_section.length} ${sum.no_section.length === 1 ? "student has" : "students have"} no section yet</b> because these sections don't exist. Add them under Sections, then import the same file again.
         ${list(sum.no_section.map(n=>`<li>${esc(n.reg)}: ${esc([n.dept, n.year, n.section].filter(Boolean).join(" "))}</li>`))}</div>` : ""}
       ${sum.failed.length ? `<div class="alert bad"><b>Not imported</b>${list(sum.failed.map(x=>`<li>${esc(x.reg || "(no reg. no.)")}: ${esc(x.error)}</li>`))}</div>` : ""}`;
   };
   reader.readAsText(f);
 };
-
-// ---- accounts ----
-function renderAccounts(){
-  const box = $("accountList"); box.innerHTML = "";
-  if(!teachers.length){ box.innerHTML = `<div class="muted small">None.</div>`; return; }
-  teachers.forEach(a=>{
-    const active = a.status==="active";
-    const d = row(`<span class="t">${esc(a.name||"")} <span class="s">${esc(a.email||"")}, ${esc(a.status)}</span></span>
-      <span><button class="btn ${active?"danger":"ok"} small">${active?"Deactivate":"Activate"}</button></span>`);
-    d.querySelector("button").onclick = async ()=>{
-      await post("/teacher_approve", { id:a.id, status: active?"inactive":"active" });
-      await loadAll();
-    };
-    box.appendChild(d);
-  });
-}
 
 init();

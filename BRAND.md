@@ -56,7 +56,7 @@ Headings are sentence case ("Hand in your work. Get it marked."), never ALL CAPS
 
 ## Signature elements
 
-1. **Ruled paper.** Faint `#C9CFD3` horizontal lines, 1px thick, every 32px (about 64px at 1080p), across the whole background.
+1. **Ruled paper.** Faint `#C9CFD3` horizontal lines, 1px thick, every 32px (about 64px at 1080p), across the whole background. On the website this is for public pages (home, login, sign-up); the working screens (admin, teacher, student, review, marked work) use plain paper so lists stay easy to read.
 2. **The double red margin line.** Two 1px red lines, 2px apart (4px total), at 75% opacity, running top to bottom, 64px from the left edge on desktop (about 128px at 1080p). Content starts 28px to its right.
 3. **Handwritten grades.** Red Kalam, slightly rotated, with a small handwritten comment underneath, e.g. **18/20** *clear and well argued*.
 4. **Red-pen marks on text.** A wavy red underline (about 1.5px), or a light red wash (16% opacity) with a solid red underline, plus a circled red number at the start.

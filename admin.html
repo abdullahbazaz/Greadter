@@ -9,117 +9,106 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="app">
 <header class="topbar">
   <div class="brand-wrap"><time class="today" aria-label="Today's date"></time><div class="brand">Greadter</div></div>
-  <nav><a href="index.html">Home</a></nav>
+  <nav id="guestNav"><a href="index.html">Home</a></nav>
+  <details class="menu" id="accountMenu" hidden>
+    <summary>Account</summary>
+    <div class="menu-list">
+      <a href="password.html">Change password</a>
+      <a href="admin-signup.html">Add another admin</a>
+      <a href="index.html">Home page</a>
+      <button type="button" id="logoutBtn">Log out</button>
+    </div>
+  </details>
 </header>
 <main class="container">
 
-  <!-- Not logged in: login button only -->
+  <!-- Not logged in -->
   <div id="adminLoginView" hidden>
     <section class="hero">
       <h1>Admin</h1>
-      <p>Log in to manage departments, sections, teachers and the student roster.</p>
+      <p>Log in to manage teachers, sections and students.</p>
+      <div class="hero-actions"><a class="btn primary" href="admin-login.html">Log in</a></div>
     </section>
-    <div class="form-col"><div>
-        <div class="toolbar">
-          <button class="btn primary" id="goAdminLogin">Log in</button>
-        </div>
-        <p class="small muted">
-          <a class="link" href="index.html">Back to home</a>
-        </p>
-      </div>
-    </div>
   </div>
 
-  <!-- Logged in: full admin dashboard -->
+  <!-- Logged in -->
   <div id="adminDashboardView" hidden>
-    <section class="hero">
-      <h1>Admin</h1>
-      <p>Set up departments and sections, approve teachers, and import the student roster.</p>
+    <h1 class="sr-only">Admin</h1>
+    <nav class="tabs" aria-label="Admin">
+      <a href="#teachers">Teachers <span class="num" id="cntPending"></span></a>
+      <a href="#sections">Sections</a>
+      <a href="#students">Students</a>
+      <a href="#ai">AI usage</a>
+    </nav>
+    <div id="loadError" role="status"></div>
+
+    <section id="view-teachers" aria-label="Teachers">
+      <div id="pendingTeachers"></div>
+      <div id="teacherList"><p class="muted">Loading teachers…</p></div>
     </section>
 
-    <div class="admin-sheet"><div>
-
-        <div class="admin-block">
-          <h3>Departments</h3>
-          <div class="formgrid">
-            <div><input id="depName" placeholder="Department name (e.g. Computer Science)"></div>
-            <div><input id="depCode" placeholder="Code (e.g. CSE)"></div>
-          </div>
-          <div class="toolbar"><button class="btn primary" id="addDepBtn">Add department</button></div>
-          <div id="departmentList" class="rows"></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>Sections</h3>
-          <p class="small muted">Each section belongs to an admission year. Its semester moves on by itself: autumn (odd) semesters run August to February, spring (even) ones March to July.</p>
-          <div class="formgrid">
-            <div><select id="secDep"></select></div>
-            <div><select id="secBatch"></select></div>
-            <div><input id="secName" placeholder="Section (e.g. A)"></div>
-            <div><button class="btn primary" id="addSecBtn">Add section</button></div>
-          </div>
-          <div class="toolbar">
-            <button class="btn small" id="bulkSecBtn">Add sections A and B for the 4 current batches</button>
-          </div>
-          <div id="sectionList" class="rows"></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>Pending teachers</h3>
-          <p class="small muted">New teachers can't log in until you approve them.</p>
-          <div id="pendingTeachers" class="rows"></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>Teachers and their sections</h3>
-          <div id="teacherList"></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>Subjects</h3>
-          <div class="formgrid">
-            <div><select id="subjSec"></select></div>
-            <div><input id="subjName" placeholder="Subject name"></div>
-            <div><input id="subjCode" placeholder="Code (optional)"></div>
-            <div><button class="btn primary" id="addSubjBtn">Add subject</button></div>
-          </div>
-          <div id="subjectList"></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>Student roster</h3>
-          <p class="small muted">Upload a CSV with the columns <b>reg_no, name, roll_no, dept, email, section, year</b>. Section is a letter such as A; year is the admission year, such as 2025. Create the sections first. Importing the same file again is safe: new students are added, and students already on the roster get their name, department and section updated. Imported students set their password through student sign up.</p>
-          <input type="file" id="rosterFile" accept=".csv">
-          <div class="toolbar"><button class="btn primary" id="importRoster">Import roster</button></div>
-          <div id="rosterList" class="rows"></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>AI usage</h3>
-          <p class="small muted">What AI checks have cost, estimated from list prices, and the limits that stop overspending. Change the limits in the Vercel project settings.</p>
-          <div id="aiUsage"><p class="small muted">Loading…</p></div>
-        </div>
-
-        <div class="admin-block">
-          <h3>Teacher accounts</h3>
-          <div id="accountList"></div>
-        </div>
-
+    <section id="view-sections" aria-label="Sections" hidden>
+      <div class="bar">
+        <button class="btn primary small" type="button" id="newSection">Add section</button>
+        <button class="quiet" type="button" id="newDepartment">Add department</button>
       </div>
-    </div>
+      <div id="sectionList"><p class="muted">Loading sections…</p></div>
+    </section>
 
-    <p class="admin-footer">
-      <button class="btn danger" id="adminLogoutBtn">Log out</button>
-      <a class="link" href="password.html">Change password</a>
-      <a class="link" href="admin-signup.html">Add another admin</a>
-      <a class="link" href="index.html">Back to home</a>
-    </p>
+    <section id="view-students" aria-label="Students" hidden>
+      <h2>Import students</h2>
+      <p class="muted">Upload a CSV file. Importing the same file again is safe: it updates students who are already there.</p>
+      <label class="sr-only" for="rosterFile">CSV file</label>
+      <input type="file" id="rosterFile" accept=".csv">
+      <div class="bar"><button class="btn primary small" type="button" id="importRoster">Import</button></div>
+      <div id="rosterReport" role="status"></div>
+      <details class="fold">
+        <summary>What the file needs</summary>
+        <p>One row per student, with these columns: <b>reg_no, name, roll_no, dept, email, section, year</b>.</p>
+        <p>Section is a letter, such as A. Year is the admission year, such as 2025. Add the sections before you import.</p>
+        <p>Students set their own password when they sign up.</p>
+      </details>
+    </section>
+
+    <section id="view-ai" aria-label="AI usage" hidden>
+      <div id="aiUsage"><p class="muted">Loading usage…</p></div>
+    </section>
   </div>
-
 </main>
+
+<dialog id="sectionDialog" aria-labelledby="sectionDialogTitle"><form>
+  <h2 id="sectionDialogTitle">Add a section</h2>
+  <label for="secDep">Department</label>
+  <select id="secDep" required></select>
+  <div class="formgrid">
+    <div><label for="secBatch">Admission year</label><select id="secBatch"></select></div>
+    <div><label for="secName">Section</label><input id="secName" placeholder="e.g. A" maxlength="20" required></div>
+  </div>
+  <p class="small muted">Semesters move on by themselves each March and August.</p>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit">Add section</button><button class="quiet" type="button" data-close>Cancel</button></div>
+  <p class="small">New department? <button class="linklike small" type="button" id="bulkSecBtn">Add A and B for all four current years</button></p>
+</form></dialog>
+
+<dialog id="departmentDialog" aria-labelledby="departmentDialogTitle"><form>
+  <h2 id="departmentDialogTitle">Add a department</h2>
+  <label for="depName">Name</label><input id="depName" placeholder="e.g. Computer Science" required>
+  <label for="depCode">Code</label><input id="depCode" placeholder="e.g. CSE" required>
+  <p class="small muted">Use the same code as the dept column in your student file.</p>
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit">Add department</button><button class="quiet" type="button" data-close>Cancel</button></div>
+</form></dialog>
+
+<dialog id="subjectDialog" aria-labelledby="subjectDialogTitle"><form>
+  <h2 id="subjectDialogTitle">Add a subject</h2>
+  <label for="subjName">Name</label><input id="subjName" placeholder="e.g. Data Structures" required>
+  <label for="subjCode">Code <span class="optional">optional</span></label><input id="subjCode" placeholder="e.g. CS201">
+  <p class="form-msg" role="alert"></p>
+  <div class="bar"><button class="btn primary" type="submit">Add subject</button><button class="quiet" type="button" data-close>Cancel</button></div>
+</form></dialog>
 
 <script src="js/auth.js"></script>
 <script src="js/admin.js"></script>

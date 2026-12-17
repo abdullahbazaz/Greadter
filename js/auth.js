@@ -65,6 +65,70 @@ async function downloadAuthed(path, filename){
 // Neon returns TIMESTAMP/DATE columns as ISO strings ("2026-11-11T09:30:00.000Z").
 const fmtDate = d => d ? String(d).slice(0, 10) : "";
 const fmtTime = d => d ? String(d).slice(0, 16).replace("T", " ") : "";
+// "20 Jan 2027"
+function niceDate(d){
+  const [y, m, day] = fmtDate(d).split("-").map(Number);
+  return y ? new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric", timeZone:"UTC" }) : "";
+}
+
+// ---- dashboard building blocks (admin, teacher, student pages) ----
+// One view at a time. Tabs are links (#name), so refresh and the back button keep the place.
+function setupViews(names){
+  const show = ()=>{
+    const want = location.hash.slice(1), name = names.includes(want) ? want : names[0];
+    names.forEach(n=>{ $("view-" + n).hidden = n !== name; });
+    document.body.dataset.view = name;
+    document.querySelectorAll(".tabs a").forEach(a=>{
+      if(a.getAttribute("href") === "#" + name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  };
+  addEventListener("hashchange", ()=>{ show(); scrollTo(0, 0); });
+  show();
+}
+
+// The account menu in the top bar closes on Escape or a click elsewhere.
+function setupMenu(){
+  const m = $("accountMenu");
+  document.addEventListener("click", e=>{ if(!m.contains(e.target)) m.open = false; });
+  m.addEventListener("keydown", e=>{ if(e.key === "Escape" && m.open){ m.open = false; m.querySelector("summary").focus(); } });
+  $("logoutBtn").onclick = logout;
+}
+
+// A list row that opens to show its details and actions. title, meta, side and body are HTML:
+// escape user text first. Open rows stay open when the list is redrawn.
+const openItems = new Set();
+function listItem(key, { title, meta = "", side = "", body = "" }){
+  const d = document.createElement("details");
+  d.className = "item"; d.open = openItems.has(key);
+  d.innerHTML = `<summary><span class="item-main"><span class="item-title">${title}</span>${meta ? `<span class="item-meta">${meta}</span>` : ""}</span>${side ? `<span class="item-side">${side}</span>` : ""}</summary>
+    <div class="item-body">${body}</div>`;
+  d.addEventListener("toggle", ()=>{ d.open ? openItems.add(key) : openItems.delete(key); });
+  return d;
+}
+
+// Wires the form in a <dialog>. save() returns a message to show, or nothing when it worked (the dialog closes).
+function dialogForm(id, save){
+  const d = $(id), form = d.querySelector("form"), msg = d.querySelector(".form-msg"), btn = form.querySelector('[type="submit"]');
+  d.querySelectorAll("[data-close]").forEach(b=>{ b.onclick = ()=>d.close(); });
+  form.onsubmit = async e=>{
+    e.preventDefault();
+    btn.disabled = true; msg.textContent = "";
+    try{ const problem = await save(); if(problem) msg.textContent = problem; else d.close(); }
+    finally{ btn.disabled = false; }
+  };
+}
+function openDialog(id){ const d = $(id); d.querySelector(".form-msg").textContent = ""; d.showModal(); }
+// For save(): the server's error, or nothing. (null means the login expired and the page is redirecting.)
+const problemIn = r => r && !r.ok ? (r.error || "That didn't work. Try again.") : "";
+
+// Shows why data couldn't be loaded, with a retry, instead of an empty list. Returns true if something failed.
+function showLoadError(results, retry){
+  const bad = results.find(r=>!r || !r.ok), box = $("loadError");
+  box.innerHTML = bad ? `<div class="alert bad">Couldn't load this page: ${esc((bad && bad.error) || "you may need to log in again")}. <button class="linklike" type="button">Try again</button></div>` : "";
+  if(bad) box.querySelector("button").onclick = retry;
+  return !!bad;
+}
+
 // RFC 4180 CSV: quoted fields may hold commas, doubled quotes ("") and line breaks.
 function parseCSV(text){
   const rows = []; let row = [], field = "", quoted = false;
