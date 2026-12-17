@@ -136,7 +136,7 @@
         <label for="subMode">How students pick a topic</label>
         <select id="subMode">
           <option value="single">Everyone answers the same topic</option>
-          <option value="multiple">Students choose from your topics</option>
+          <option value="multiple">Students choose from your topics (first come, first served)</option>
           <option value="custom">Students can propose their own topic</option>
         </select>
         <div class="toolbar"><button class="btn primary" id="addSubBtn">Add subject</button></div>
@@ -164,7 +164,23 @@
           <div><label for="topicMarks">Total marks</label><input id="topicMarks" type="number" min="1" step="1" value="20"></div>
           <div><label for="topicDeadline">Deadline</label><input id="topicDeadline" type="date"></div>
         </div>
+        <div id="topicCapRow">
+          <label for="topicCap">Places <span class="muted">(how many students can pick it; first come, first served)</span></label>
+          <input id="topicCap" type="number" min="1" max="500" step="1" value="1">
+        </div>
         <div class="toolbar"><button class="btn primary" id="addTopicBtn">Add topic</button></div>
+
+        <h3 class="form-title">Add many topics at once</h3>
+        <p class="small muted">Adds to the subject picked above. Upload a CSV file, or paste rows below: one topic per line,
+          or columns in this order: <b>title, overview, requirements, marks, deadline, places</b>.
+          Only the title is needed; marks default to 20 and places to 1. Deadlines like 2027-03-31 or 31/03/2027.
+          A header row with those names is optional. Titles already in the subject are skipped.</p>
+        <label for="bulkFile">CSV file</label>
+        <input id="bulkFile" type="file" accept=".csv,text/csv,text/plain">
+        <label for="bulkText">Or paste topics</label>
+        <textarea id="bulkText" rows="5" placeholder="Linked lists&#10;Binary search trees&#10;Hash tables, Collisions and probing, Compare two strategies, 20, 2027-03-31, 2"></textarea>
+        <div class="toolbar"><button class="btn" id="bulkPreviewBtn">Check</button><button class="btn primary" id="bulkAddBtn" disabled>Add these topics</button></div>
+        <div id="bulkReport"></div>
       </div>
     </details>
   </div>

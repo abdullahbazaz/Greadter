@@ -88,7 +88,19 @@ CREATE TABLE IF NOT EXISTS topics (
     requirements TEXT,
     total_marks INTEGER NOT NULL,
     deadline DATE,
+    capacity INTEGER NOT NULL DEFAULT 1 CHECK (capacity BETWEEN 1 AND 500),  -- students who may pick it ('multiple' subjects only)
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 7b. Topic picks for 'multiple' subjects: first come, first served.
+--     One pick per student per subject; the trigger below refuses a pick once the topic's
+--     capacity is reached. Students can switch until they upload (enforced in backend/topic_claims.js).
+CREATE TABLE IF NOT EXISTS topic_claims (
+    subject_id TEXT NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    student_reg_no TEXT NOT NULL REFERENCES students(reg_no) ON DELETE CASCADE,
+    topic_id TEXT NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+    claimed_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (subject_id, student_reg_no)
 );
 
 -- 8. Custom topics (student-created, Mode 3 only)
@@ -188,6 +200,20 @@ CREATE TABLE IF NOT EXISTS rate_limits (
     count INTEGER NOT NULL
 );
 
+-- Capacity check for topic picks. It locks the topic row, so two students picking the last place
+-- at the same moment are handled one after the other: the second gets 'topic_full'.
+-- (In PL/pgSQL each query takes a fresh snapshot, so the count sees the first student's pick.)
+CREATE OR REPLACE FUNCTION topic_claims_check() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE cap INTEGER; sub TEXT; taken INTEGER;
+BEGIN
+    IF TG_OP = 'UPDATE' AND NEW.topic_id = OLD.topic_id THEN RETURN NEW; END IF;
+    SELECT capacity, subject_id INTO cap, sub FROM topics WHERE id = NEW.topic_id FOR UPDATE;
+    IF sub IS NULL OR sub <> NEW.subject_id THEN RAISE EXCEPTION 'topic_not_in_subject'; END IF;
+    SELECT count(*) INTO taken FROM topic_claims WHERE topic_id = NEW.topic_id;
+    IF taken >= cap THEN RAISE EXCEPTION 'topic_full'; END IF;
+    RETURN NEW;
+END $$;
+
 -- ============================================================
 -- Upgrades for databases created from the earlier schema
 -- ============================================================
@@ -200,6 +226,12 @@ ALTER TABLE submissions ADD COLUMN IF NOT EXISTS verified_at TIMESTAMP;
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS verified_by TEXT;
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS corrections JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE sections    ADD COLUMN IF NOT EXISTS batch_year INTEGER CHECK (batch_year BETWEEN 2000 AND 2100);
+ALTER TABLE topics      ADD COLUMN IF NOT EXISTS capacity INTEGER NOT NULL DEFAULT 1 CHECK (capacity BETWEEN 1 AND 500);
+
+-- Triggers (dropped and re-created so re-running this file is safe)
+DROP TRIGGER IF EXISTS topic_claims_capacity ON topic_claims;
+CREATE TRIGGER topic_claims_capacity BEFORE INSERT OR UPDATE OF topic_id ON topic_claims
+    FOR EACH ROW EXECUTE FUNCTION topic_claims_check();
 
 -- ============================================================
 -- Indexes
@@ -211,6 +243,7 @@ CREATE INDEX IF NOT EXISTS idx_subjects_section ON subjects(section_id);
 CREATE INDEX IF NOT EXISTS idx_sections_department ON sections(department_id);
 -- One "A", one "B", … per department per batch.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_sections_dept_batch_name ON sections(department_id, batch_year, name);
+CREATE INDEX IF NOT EXISTS idx_topic_claims_topic ON topic_claims(topic_id);
 CREATE INDEX IF NOT EXISTS idx_custom_topics_subject ON custom_topics(subject_id);
 CREATE INDEX IF NOT EXISTS idx_enrollments_student ON enrollments(student_reg_no);
 CREATE INDEX IF NOT EXISTS idx_section_teachers_teacher ON section_teachers(teacher_id);

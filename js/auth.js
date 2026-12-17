@@ -65,6 +65,23 @@ async function downloadAuthed(path, filename){
 // Neon returns TIMESTAMP/DATE columns as ISO strings ("2026-11-11T09:30:00.000Z").
 const fmtDate = d => d ? String(d).slice(0, 10) : "";
 const fmtTime = d => d ? String(d).slice(0, 16).replace("T", " ") : "";
+// RFC 4180 CSV: quoted fields may hold commas, doubled quotes ("") and line breaks.
+function parseCSV(text){
+  const rows = []; let row = [], field = "", quoted = false;
+  text = String(text).replace(/^﻿/, "");
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(quoted){
+      if(c === '"'){ if(text[i+1] === '"'){ field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if(c === '"') quoted = true;
+    else if(c === ","){ row.push(field); field = ""; }
+    else if(c === "\n" || c === "\r"){ if(c === "\r" && text[i+1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
+    else field += c;
+  }
+  if(field || row.length){ row.push(field); rows.push(row); }
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean));
+}
 // ---- academic calendar ----
 // Autumn = odd semesters (1,3,5,7), classes Aug–Dec; spring = even (2,4,6,8), classes Mar–Jun/Jul.
 // Breaks count toward the semester that just ended: Jan–Feb is still autumn, July is still spring.

@@ -125,6 +125,7 @@ function renderSubjects(){
   fillSelect($("fSub"), classSubjects, {placeholder: fc ? "All subjects in this class" : "All subjects", label: s=>fc ? s.name : `${s.name} (${sectionLabel(classOf(s))})`});
   fillSelect($("topicSub"), classSubjects, {placeholder: classSubjects.length ? "Pick a subject" : "Add a subject first", label: s=>fc ? s.name : `${s.name} (${sectionLabel(classOf(s))})`});
   if(!$("topicSub").value && $("fSub").value) $("topicSub").value = $("fSub").value;
+  syncCapRow();
   const nSub = classSubjects.length;
   $("cntSubj").textContent = nSub ? String(nSub) : "";
   $("scopeHint").textContent = mySections.length
@@ -148,11 +149,17 @@ $("delConfirm").onclick = async ()=>{
 };
 
 // ---- topics ----
+const subjectOf = t => allSubjects.find(s=>s.id===t.subject_id);
+const isPicked = t => (subjectOf(t) || {}).assignment_mode === "multiple";
+
 function topicItem(t){
   const d = document.createElement("div");
   d.className = "topic";
+  const picked = isPicked(t), claims = Array.isArray(t.claims) ? t.claims : [];
+  const places = picked ? `, ${claims.length} of ${t.capacity ?? 1} ${(t.capacity ?? 1)===1?"place":"places"} taken` : "";
   d.innerHTML = `<h4>${esc(t.title)}</h4>
-    <p class="spec">${esc(t.total_marks ?? "—")} marks${t.deadline?`, due ${esc(fmtDate(t.deadline))}`:", no deadline"}</p>
+    <p class="spec">${esc(t.total_marks ?? "—")} marks${t.deadline?`, due ${esc(fmtDate(t.deadline))}`:", no deadline"}${esc(places)}</p>
+    ${picked && claims.length ? `<p class="small">Picked by: ${claims.map((c,i)=>`${esc(c.name)} (${esc(c.roll_no)}) <button class="linklike" data-free="${i}">Free</button>`).join(", ")}</p>` : ""}
     ${t.overview?`<p class="small">${esc(t.overview)}</p>`:""}
     ${t.requirements?`<p class="small muted">Requirements: ${esc(t.requirements)}</p>`:`<p class="small muted">No requirements written yet. The AI marks against them, so add some.</p>`}
     <div class="toolbar"><button class="linklike" data-a="e">Edit</button><button class="linklike" data-a="d">Delete</button></div>`;
@@ -166,10 +173,18 @@ function topicItem(t){
     const nt = prompt("Title:", t.title); if(nt === null) return; if(nt.trim()) upd.title = nt.trim();
     const nm = prompt("Total marks:", t.total_marks ?? ""); if(nm !== null && nm.trim() !== "") upd.total_marks = +nm;
     const nd = prompt("Deadline YYYY-MM-DD:", fmtDate(t.deadline)); if(nd !== null) upd.deadline = nd.trim() || null;
+    if(picked){ const nc = prompt("Places (how many students can pick it):", t.capacity ?? 1); if(nc !== null && nc.trim() !== "") upd.capacity = +nc; }
     const r = await api("/topics", { method:"POST", body: JSON.stringify(upd) });
     if(r && !r.ok) alert(r.error);
     await loadData();
   };
+  d.querySelectorAll("[data-free]").forEach(btn=>btn.onclick = async ()=>{
+    const c = claims[+btn.dataset.free];
+    if(!confirm(`Free "${t.title}" from ${c.name}? Another student can then pick it, and ${c.name} has to pick again. Work they already uploaded stays.`)) return;
+    const r = await api("/topic_claims", { method:"POST", body: JSON.stringify({ action:"release", topic_id: t.id, reg_no: c.reg_no }) });
+    if(r && !r.ok) alert(r.error);
+    await loadData();
+  });
   return d;
 }
 
@@ -193,15 +208,83 @@ function renderTopics(){
 $("addTopicBtn").onclick = async ()=>{
   const sid = $("topicSub").value; if(!sid){ alert("Choose which subject this topic belongs to."); return; }
   const title = $("topicTitle").value.trim(); if(!title){ alert("Enter topic title"); return; }
-  const r = await api("/topics", { method:"POST", body: JSON.stringify({ subject_id:sid, title, overview:$("topicOverview").value.trim(), requirements:$("topicReq").value.trim(), total_marks:+$("topicMarks").value||20, deadline:$("topicDeadline").value||null }) });
+  const r = await api("/topics", { method:"POST", body: JSON.stringify({ subject_id:sid, title, overview:$("topicOverview").value.trim(), requirements:$("topicReq").value.trim(), total_marks:+$("topicMarks").value||20, deadline:$("topicDeadline").value||null, capacity:+$("topicCap").value||1 }) });
   if(r && !r.ok){ alert(r.error); return; }
   $("topicTitle").value=""; $("topicOverview").value=""; $("topicReq").value="";
   await loadData();
 };
 
+// Places only matter when students pick topics; hide the field for other subjects.
+function syncCapRow(){
+  const sub = allSubjects.find(s=>s.id===$("topicSub").value);
+  $("topicCapRow").hidden = !!sub && sub.assignment_mode !== "multiple";
+}
+$("topicSub").addEventListener("change", ()=>{ syncCapRow(); bulkReset(); });
+
+// ---- many topics at once (CSV file or pasted rows) ----
+const BULK_COLS = { title:/^(title|topic|name)$/i, overview:/^(overview|description|about)$/i, requirements:/^req/i,
+  total_marks:/marks?$/i, deadline:/^(deadline|due( date)?)$/i, capacity:/^(places?|capacity|seats?|students?)$/i };
+const BULK_ORDER = ["title","overview","requirements","total_marks","deadline","capacity"];
+let bulkRows = [];
+
+// 31/03/2027 or 31-03-2027 (day first) -> 2027-03-31; anything else is passed on for the server to check.
+function isoDate(v){
+  const m = String(v||"").trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  return m ? `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : String(v||"").trim();
+}
+function bulkParse(text){
+  const table = parseCSV(text);
+  if(!table.length) return [];
+  // A header row names a title column and nothing but known columns.
+  const head = table[0], known = h => !h || Object.values(BULK_COLS).some(re=>re.test(h));
+  const hasHeader = head.some(h=>BULK_COLS.title.test(h)) && head.every(known);
+  const idx = {};
+  BULK_ORDER.forEach((k, i)=>{ idx[k] = hasHeader ? head.findIndex(h=>BULK_COLS[k].test(h)) : i; });
+  return (hasHeader ? table.slice(1) : table).map(cols=>{
+    const r = {}; BULK_ORDER.forEach(k=>{ r[k] = idx[k] >= 0 ? (cols[idx[k]] || "") : ""; });
+    r.deadline = isoDate(r.deadline);
+    return r;
+  });
+}
+function bulkReset(){ bulkRows = []; $("bulkAddBtn").disabled = true; $("bulkReport").innerHTML = ""; }
+$("bulkText").addEventListener("input", bulkReset);
+$("bulkFile").addEventListener("change", ()=>{
+  const f = $("bulkFile").files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = e=>{ $("bulkText").value = e.target.result; bulkReset(); $("bulkPreviewBtn").click(); };
+  rd.readAsText(f);
+});
+$("bulkPreviewBtn").onclick = ()=>{
+  const sid = $("topicSub").value;
+  if(!sid){ $("bulkReport").innerHTML = `<div class="alert bad">Pick the subject first (above).</div>`; return; }
+  bulkRows = bulkParse($("bulkText").value);
+  if(!bulkRows.length){ $("bulkReport").innerHTML = `<div class="alert bad">No topics found. Paste one per line, or choose a CSV file.</div>`; return; }
+  const sub = allSubjects.find(s=>s.id===sid);
+  const picked = sub && sub.assignment_mode === "multiple";
+  const shown = bulkRows.slice(0, 50);
+  $("bulkReport").innerHTML = `<p class="small">${bulkRows.length} ${bulkRows.length===1?"topic":"topics"} for <b>${esc(sub ? sub.name : "")}</b>. Check them, then click "Add these topics".</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Marks</th><th>Deadline</th>${picked?"<th>Places</th>":""}<th>Requirements</th></tr></thead><tbody>
+    ${shown.map(r=>`<tr><td>${esc(r.title)||'<span class="muted">(no title, skipped)</span>'}</td><td>${esc(r.total_marks||"20")}</td><td>${esc(r.deadline||"—")}</td>${picked?`<td>${esc(r.capacity||"1")}</td>`:""}<td class="small">${esc((r.requirements||"").slice(0,120))}</td></tr>`).join("")}
+    </tbody></table></div>${bulkRows.length > shown.length ? `<p class="small muted">…and ${bulkRows.length - shown.length} more.</p>` : ""}`;
+  $("bulkAddBtn").disabled = false;
+};
+$("bulkAddBtn").onclick = async ()=>{
+  const sid = $("topicSub").value;
+  if(!sid || !bulkRows.length) return;
+  $("bulkAddBtn").disabled = true;
+  const r = await api("/topics", { method:"POST", body: JSON.stringify({ action:"bulk", subject_id: sid, topics: bulkRows }) });
+  if(!r || !r.ok){ $("bulkReport").innerHTML = `<div class="alert bad">${esc((r && r.error) || "Couldn't add the topics.")}</div>`; $("bulkAddBtn").disabled = false; return; }
+  const skipped = r.skipped || [];
+  $("bulkReport").innerHTML = `<div class="alert ${skipped.length ? "" : "ok"}">Added ${r.added} ${r.added===1?"topic":"topics"}.${skipped.length ? ` ${skipped.length} not added:` : ""}</div>
+    ${skipped.length ? `<ul class="small">${skipped.map(s=>`<li>Row ${s.row}${s.title ? ` (${esc(s.title)})` : ""}: ${esc(s.reason)}</li>`).join("")}</ul>` : ""}`;
+  bulkRows = [];
+  if(r.added){ $("bulkText").value = ""; $("bulkFile").value = ""; }
+  await loadData();
+};
+
 // ---- submissions to check ----
 $("fSec").addEventListener("change", ()=>{ $("fSub").value = ""; $("fTopic").value = ""; saveScope(); renderAll(); });
-$("fSub").addEventListener("change", ()=>{ if($("fSub").value) $("topicSub").value = $("fSub").value; $("fTopic").value = ""; saveScope(); renderAll(); });
+$("fSub").addEventListener("change", ()=>{ if($("fSub").value){ $("topicSub").value = $("fSub").value; syncCapRow(); } $("fTopic").value = ""; saveScope(); renderAll(); });
 $("fTopic").addEventListener("change", renderSubs);
 $("fSearch").addEventListener("input", renderSubs);
 $("fState").addEventListener("change", renderSubs);

@@ -86,7 +86,7 @@ function renderSubjects(){
     const d = document.createElement("div");
     d.className = "rowline" + (s.id===selectedSubject?" sel":"");
     d.innerHTML = `<span class="t">${esc(s.name)}</span><span class="s">${esc(s.code||"")}</span>`;
-    d.onclick = ()=>{ selectedSubject=s.id; selectedTopic=null; selectedCustomTopic=null; renderAll(); };
+    d.onclick = ()=>{ selectedSubject=s.id; selectedTopic=null; selectedCustomTopic=null; delete topicCache[s.id]; renderAll(); };
     g.appendChild(d);
   });
 }
@@ -101,6 +101,31 @@ function topicCard(t, {selectable, showOverview=true}){
     ${selectable?`<button class="linklike">${t.id===selectedTopic?"Selected":"Choose this topic"}</button>`:""}`;
   if(selectable) card.querySelector("button").onclick = ()=>{ selectedTopic=t.id; selectedCustomTopic=null; renderAll(); };
   return card;
+}
+
+// A topic in a 'choose a topic' subject, with its free places and a button to take it.
+function pickCard(t, sub, { mine, locked }){
+  const card = document.createElement("div");
+  const isMine = !!t.mine, cap = t.capacity ?? 1, left = Math.max(0, cap - (t.taken || 0));
+  card.className = "topic" + (isMine ? " sel" : "");
+  const status = isMine ? "Your topic" : left === 0 ? "Taken" : cap === 1 ? "Free" : `${left} of ${cap} places left`;
+  card.innerHTML = `<h4>${esc(t.title)}</h4>
+    <p class="spec">${esc(t.total_marks ?? "—")} marks${t.deadline?`, due ${esc(fmtDate(t.deadline))}`:""}. ${esc(status)}</p>
+    <p class="small muted">${esc(t.overview||"")}</p>
+    <p class="small muted">${esc(t.requirements||"")}</p>`;
+  const act = (label, fn) => { const b = document.createElement("button"); b.className = "linklike"; b.textContent = label; b.onclick = fn; card.appendChild(b); };
+  if(isMine && !locked) act("Give up this topic", ()=>pickTopic(sub, null, `Give up "${t.title}"? Someone else may take it.`));
+  else if(!isMine && left > 0 && !locked) act(mine ? "Switch to this topic" : "Take this topic",
+    ()=>pickTopic(sub, t, mine ? `Switch from "${mine.title}" to "${t.title}"? "${mine.title}" becomes free for others.` : null));
+  return card;
+}
+
+async function pickTopic(sub, t, question){
+  if(question && !confirm(question)) return;
+  const r = await api("/topic_claims", { method:"POST", body: JSON.stringify(t ? { topic_id: t.id } : { action:"release", subject_id: sub.id }) });
+  $("uploadMsg").innerHTML = r && r.ok ? "" : `<div class="alert bad">${esc((r && r.error) || "Couldn't save your pick. Try again.")}</div>`;
+  delete topicCache[sub.id];   // places changed: fetch the latest
+  renderAll();
 }
 
 async function renderTopics(){
@@ -124,9 +149,16 @@ async function renderTopics(){
       box.appendChild(topicCard(topics.find(x=>x.id===selectedTopic), {selectable:false}));
     }
   } else if(mode === "multiple"){
+    // First come, first served: the student's pick is held on the server; uploads go to it.
+    badge.textContent = "Pick a topic: first come, first served";
     if(!topics.length) box.insertAdjacentHTML("beforeend", `<div class="muted small">No topics yet.</div>`);
-    if(selectedTopic && !topics.some(t=>t.id===selectedTopic)) selectedTopic = null;
-    topics.forEach(t=>box.appendChild(topicCard(t, {selectable:true})));
+    const mine = topics.find(t=>t.mine);
+    selectedTopic = mine ? mine.id : null;
+    const locked = mySubs.some(x=>x.subject_id===sub.id);
+    box.insertAdjacentHTML("beforeend", `<p class="small muted">${mine
+      ? (locked ? "Your topic is fixed because you've uploaded work for it." : "This topic is held for you. You can switch to a free one until you upload.")
+      : "Each topic has a limited number of places. Pick one to hold it, then upload your work."}</p>`);
+    topics.forEach(t=>box.appendChild(pickCard(t, sub, { mine, locked })));
   } else {
     if(topics.length){
       const h = document.createElement("h4"); h.textContent = "Teacher topics"; box.appendChild(h);
@@ -174,7 +206,7 @@ function currentTarget(){
     const t = (topicCache[selectedSubject]||[]).find(x=>x.id===selectedTopic);
     return { id: selectedTopic, type: "teacher", label: `Topic: <b>${esc(t ? t.title : "selected")}</b>` };
   }
-  return { id: null, label: mode === "single" ? "No topic available yet." : "Pick a topic." };
+  return { id: null, label: mode === "single" ? "No topic available yet." : mode === "multiple" ? "Take a topic above first." : "Pick a topic." };
 }
 
 function renderUploadInfo(){
@@ -256,7 +288,7 @@ async function doUpload(){
   } finally {
     uploading = false;
     renderFileList(); renderUploadInfo();
-    if(done) refreshSubs();
+    if(done) refreshSubs().then(renderTopics);   // a pick locks once work is uploaded
   }
 }
 

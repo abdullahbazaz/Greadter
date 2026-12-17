@@ -95,7 +95,7 @@ export default async function handler(req, res) {
 
     // The subject must belong to one of the student's sections.
     const [allowed] = await sql`
-      SELECT 1 AS ok FROM subjects WHERE id = ${subjectId} AND section_id IN (
+      SELECT assignment_mode FROM subjects WHERE id = ${subjectId} AND section_id IN (
         SELECT section_id FROM students WHERE reg_no = ${student.reg_no} AND section_id IS NOT NULL
         UNION SELECT section_id FROM enrollments WHERE student_reg_no = ${student.reg_no}
       )
@@ -117,6 +117,14 @@ export default async function handler(req, res) {
       `;
       if (!t) return res.status(400).json({ error: 'Topic not found for this subject' });
       late = !!t.late;
+      // 'Choose a topic' subjects are first come, first served: only the student's own pick.
+      if (allowed.assignment_mode === 'multiple') {
+        const [claim] = await sql`
+          SELECT 1 AS ok FROM topic_claims
+          WHERE subject_id = ${subjectId} AND student_reg_no = ${student.reg_no} AND topic_id = ${topicId}
+        `;
+        if (!claim) return res.status(400).json({ error: 'Pick this topic first. It may have gone to someone else.' });
+      }
     }
 
     // The file must really be in Blob storage: its size and type come from storage, not from the browser.

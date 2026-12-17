@@ -186,24 +186,6 @@ $("addSubjBtn").onclick = async ()=>{
 function renderRoster(){
   $("rosterList").innerHTML = `<div class="muted small">Imported students have no password until they complete student signup with the same reg. no. and roll no.</div>`;
 }
-// RFC 4180 CSV: quoted fields may hold commas, doubled quotes ("") and line breaks.
-function parseCSV(text){
-  const rows = []; let row = [], field = "", quoted = false;
-  text = String(text).replace(/^﻿/, "");
-  for(let i = 0; i < text.length; i++){
-    const c = text[i];
-    if(quoted){
-      if(c === '"'){ if(text[i+1] === '"'){ field += '"'; i++; } else quoted = false; }
-      else field += c;
-    } else if(c === '"') quoted = true;
-    else if(c === ","){ row.push(field); field = ""; }
-    else if(c === "\n" || c === "\r"){ if(c === "\r" && text[i+1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
-    else field += c;
-  }
-  if(field || row.length){ row.push(field); rows.push(row); }
-  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean));
-}
-
 // Columns by header name when there is a header row, otherwise in the documented order.
 const ROSTER_COLS = { reg:/^reg/i, name:/^(full_?)?name$/i, roll:/^roll/i, dept:/^dep/i, email:/mail/i, section:/^sec/i, year:/year|batch/i };
 function rosterRows(table){

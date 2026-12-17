@@ -7,6 +7,7 @@ import submissionsAdmin from '../backend/submissions_admin.js';
 import subjects from '../backend/subjects.js';
 import topics from '../backend/topics.js';
 import customTopics from '../backend/custom_topics.js';
+import topicClaims from '../backend/topic_claims.js';
 import sections from '../backend/sections.js';
 import teachers from '../backend/teachers.js';
 import teacherApprove from '../backend/teacher_approve.js';
@@ -34,6 +35,7 @@ const routes = {
   subjects,
   topics,
   custom_topics: customTopics,
+  topic_claims: topicClaims,
   sections,
   teachers,
   teacher_approve: teacherApprove,
