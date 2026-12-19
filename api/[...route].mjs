@@ -24,6 +24,7 @@ import markedPdf from '../backend/marked_pdf.js';
 import notifications from '../backend/notifications.js';
 import aiUsage from '../backend/ai_usage.js';
 import password from '../backend/password.js';
+import testLogin from '../backend/test_login.js';
 
 const routes = {
   login,
@@ -52,6 +53,7 @@ const routes = {
   notifications,
   ai_usage: aiUsage,
   password,
+  test_login: testLogin,
 };
 
 export default async function handler(req, res) {

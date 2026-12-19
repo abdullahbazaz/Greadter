@@ -23,6 +23,14 @@
       <a class="btn primary" href="role.html?role=student">I'm a student</a>
       <a class="btn" href="role.html?role=teacher">I'm a teacher</a>
     </div>
+    <!-- TEMPORARY test login: remove before launch (see WARNINGS.md) -->
+    <div class="toolbar" id="testLogin">
+      <span class="small muted">Test login:</span>
+      <button class="linklike" type="button" data-test-role="student">Student</button>
+      <button class="linklike" type="button" data-test-role="teacher">Teacher</button>
+      <button class="linklike" type="button" data-test-role="admin">Admin</button>
+    </div>
+    <p class="form-msg" id="testMsg" role="alert"></p>
   </section>
   <ol class="steps">
     <li><h2>Hand in</h2><p>Pick your subject and topic, then upload your work as a PDF.</p></li>
@@ -30,6 +38,8 @@
     <li><h2>See your grade</h2><p>When your teacher publishes the mark, you get it back with each mistake marked in red on your PDF and explained.</p></li>
   </ol>
 </main>
+<script src="js/auth.js"></script>
+<script src="js/pages/test-login.js"></script>
 <script src="js/date.js" defer></script>
 <script src="js/pages/index.js"></script>
 </body>
