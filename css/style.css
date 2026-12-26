@@ -38,9 +38,9 @@ img{max-width:100%}
   background:var(--paper);border-bottom:2px solid var(--ink);
 }
 .brand{font-weight:700;font-size:20px;letter-spacing:-.01em}
-/* today's date: the light cut of the wordmark's typeface */
+/* today's date, handwritten like the top of an exercise-book page */
 .brand-wrap{display:flex;align-items:baseline;gap:14px}
-.today{font-family:"Atkinson Hyperlegible Next",var(--body);font-weight:300;font-size:20px;letter-spacing:-.01em;line-height:1;padding-right:14px;border-right:2px solid var(--ink);white-space:nowrap}
+.today{font-family:var(--hand);font-size:18px;line-height:1;padding-right:14px;border-right:2px solid var(--ink);white-space:nowrap}
 .today:empty{display:none}
 .today-short{display:none}
 .topbar nav a{color:var(--ink);font-size:15px;margin-left:20px;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px;text-decoration-thickness:2px}
@@ -225,7 +225,7 @@ input[type="file"]{border-bottom:none;background:transparent;padding:8px 0}
   .today-long{display:none}
   .today-short{display:inline}
   .brand-wrap{gap:10px}
-  .today{font-size:18px;padding-right:10px}
+  .today{font-size:16px;padding-right:10px}
 }
 
 @media (prefers-reduced-motion:reduce){

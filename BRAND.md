@@ -32,7 +32,7 @@ Contrast on Paper: Ink 17:1, Pencil 7.0:1, Red 5.9:1, Green 6.0:1. Keep text in 
 | Typeface | Role | Weights | Where to get it |
 |---|---|---|---|
 | **Atkinson Hyperlegible** | Everything: headings, body, buttons, labels | Regular 400, Bold 700, Italic 400 | Google Fonts (free, SIL Open Font License) |
-| **Kalam** | Handwriting only: grades, step numbers in the margin, issue numbers | Bold 700 (Regular 400 for longer handwritten notes) | Google Fonts (free, SIL Open Font License) |
+| **Kalam** | Handwriting only: grades, step numbers in the margin, issue numbers, the date | Bold 700 (Regular 400 for longer handwritten notes) | Google Fonts (free, SIL Open Font License) |
 
 Atkinson Hyperlegible was designed by the Braille Institute for readability, which suits an education product. Kalam (the name means "pen") is the teacher's hand. Never use Kalam for headings or body text.
 
@@ -61,11 +61,11 @@ Headings are sentence case ("Hand in your work. Get it marked."), never ALL CAPS
 3. **Handwritten grades.** Red Kalam, slightly rotated, with a small handwritten comment underneath, e.g. **18/20** *clear and well argued*.
 4. **Red-pen marks on text.** A wavy red underline (about 1.5px), or a light red wash (16% opacity) with a solid red underline, plus a circled red number at the start.
 5. **Margin numbers.** Red Kalam numerals in the margin, left of the red line, like question numbers. Only for real sequences (steps 1, 2, 3), never as decoration.
-6. **Today's date** in Atkinson Hyperlegible Next Light (300), upright and the same size as the wordmark, before it, separated by a short black rule.
+6. **Today's date, handwritten** in Kalam before the wordmark, separated by a short black rule.
 
 ## Logo
 
-The wordmark is the word **Greadter** in Atkinson Hyperlegible Bold, letter-spacing -0.01em, in Ink. On the website it sits in the top bar: the date (Atkinson Hyperlegible Next Light), a 2px black divider, then the wordmark. There is no separate symbol. Don't stretch, outline, recolour or add effects to it.
+The wordmark is the word **Greadter** in Atkinson Hyperlegible Bold, letter-spacing -0.01em, in Ink. On the website it sits in the top bar: handwritten date (Kalam), a 2px black divider, then the wordmark. There is no separate symbol. Don't stretch, outline, recolour or add effects to it.
 
 ## Buttons and shapes
 
