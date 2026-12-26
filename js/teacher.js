@@ -298,6 +298,7 @@ async function publishOne(id){
   const r = await api("/submissions_admin", { method:"POST", body: JSON.stringify({ id, published: true }) });
   if(problemIn(r)) alert(problemIn(r));
   await loadData();
+  if(r && r.ok) $("bulkMsg").innerHTML = `<div class="alert ok">Published ${esc(s.teacher_marks)} to ${esc(s.student_name)}.</div>`;
 }
 $("pubAll").onclick = async ()=>{
   const ids = visibleSubs().map(s=>s.id);   // the "To publish" list as shown: verified and not published

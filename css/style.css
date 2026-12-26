@@ -71,18 +71,14 @@ p{margin:0 0 12px}
 .hero h1{font-size:49px;line-height:1.08;max-width:14ch}
 .hero p{font-size:20px;color:var(--pencil);max-width:46ch;margin:16px 0 0}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-/* The teacher's mark: the one loud thing on the page. */
-.hero .hero-mark{
-  position:absolute;right:0;top:8px;margin:0;transform:rotate(-7deg);transform-origin:left center;
-  font-family:var(--hand);color:var(--red);font-size:56px;line-height:1;text-align:center;
-  animation:write 900ms 250ms cubic-bezier(.6,0,.3,1) both;
-}
-.hero .hero-mark small{display:block;font-size:26px;margin-top:4px}
-@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+/* pen strokes: written left to right, or drawn along an SVG path (pathLength="1") */
+@keyframes write{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -2% -20% 0)}}
+@keyframes draw{from{stroke-dashoffset:1.1}to{stroke-dashoffset:0}}
 
 /* ---------- links & buttons ---------- */
 .link{color:var(--ink);text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
-.link:hover{color:var(--red)}
+.link{background:linear-gradient(var(--highlight),var(--highlight)) 0 100%/0 100% no-repeat;transition:background-size .22s ease-out}
+.link:hover{background-size:100% 100%}
 
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -143,6 +139,12 @@ tr:hover td{background:rgba(250,246,234,.7)}
 
 /* A grade, written in red pen. */
 .mark{font-family:var(--hand);font-weight:700;font-size:24px;color:var(--red);line-height:1}
+/* ...and ringed, the way a teacher circles a final mark */
+.ringed{position:relative;display:inline-block;padding:.32em .6em .22em;white-space:nowrap}
+.ringed svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ringed path{fill:none;stroke:var(--red);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1 1.2}
+.ringed.fresh b{animation:write .5s .2s cubic-bezier(.6,0,.3,1) both}
+.ringed.fresh path{animation:draw .6s .7s cubic-bezier(.5,0,.3,1) both}
 
 /* ---------- feedback as margin notes ---------- */
 .feedback-low{padding:8px 0 8px 14px;margin:8px 0;font-size:15px;border-left:3px solid}
@@ -179,17 +181,22 @@ input[type="file"]{border-bottom:none;background:transparent;padding:8px 0}
   margin-top:8px;padding:28px 16px;text-align:center;cursor:pointer;
   border:2px dashed var(--ink);border-radius:3px;color:var(--pencil);font-weight:700;
 }
-.drop:hover,.drop.dragover{background:var(--highlight);color:var(--ink);border-style:solid}
+.drop{background:linear-gradient(var(--highlight),var(--highlight)) 0 0/0 100% no-repeat;transition:background-size .35s ease-out}
+.drop:hover,.drop.dragover{background-size:100% 100%;color:var(--ink);border-style:solid}
 
 /* ---------- messages ---------- */
 .alert{font-size:15px;padding:10px 14px;margin:8px 0;border-left:3px solid var(--pencil);background:var(--paper-hi)}
 .alert.bad{border-color:var(--red);color:var(--red)}
 .alert.ok{border-color:var(--green);color:var(--green)}
+.alert.ok::before{
+  content:"";display:inline-block;width:20px;height:18px;margin-right:8px;vertical-align:-3px;animation:write .4s .1s cubic-bezier(.5,0,.4,1) both;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M2 10l5 6L18 2' fill='none' stroke='%232E6B3B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 .note{font-size:15px;padding:16px 0;margin:24px 0 0}
 
 /* ---------- how it works (home): a real sequence, numbered in the margin ---------- */
 .steps{list-style:none;margin:8px 0 0;padding:0;counter-reset:step}
-.steps li{position:relative;counter-increment:step;padding:16px 0;border-top:1px solid var(--rule)}
+.steps li{position:relative;counter-increment:step;padding:16px 0}
 .steps li::before{
   content:counter(step);position:absolute;left:calc(-1 * var(--gutter) - 46px);width:36px;text-align:right;
   font-family:var(--hand);font-weight:700;font-size:30px;line-height:1.1;color:var(--red);
@@ -208,7 +215,6 @@ input[type="file"]{border-bottom:none;background:transparent;padding:8px 0}
   h1{font-size:31px}
   .hero h1{font-size:36px}
   .hero p{font-size:18px}
-  .hero .hero-mark{position:static;display:inline-block;margin:0 0 16px;font-size:44px;transform:rotate(-4deg)}
   .sec>summary{font-size:21px}
   .sec>summary .n{position:static;width:auto;margin-right:10px;font-size:24px}
   .sec>summary>span:first-child{display:flex;align-items:baseline}
@@ -406,9 +412,9 @@ body.app{background-image:none}
 .menu-list :focus-visible,.tabs a:focus-visible,.item>summary:focus-visible{outline-offset:-3px;box-shadow:none}
 
 .tabs{display:flex;gap:28px;margin-bottom:28px;border-bottom:1px solid var(--rule);overflow-x:auto}
-.tabs a{display:flex;align-items:center;gap:6px;min-height:48px;font-size:18px;font-weight:700;color:var(--pencil);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs a{display:flex;align-items:center;gap:6px;min-height:48px;font-size:18px;font-weight:700;color:var(--pencil);text-decoration:none;white-space:nowrap;background:linear-gradient(var(--ink),var(--ink)) 0 100%/0 3px no-repeat}
 .tabs a:hover{color:var(--ink)}
-.tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs a[aria-current]{color:var(--ink);background-size:100% 3px;transition:background-size .28s cubic-bezier(.6,0,.3,1)}
 .num{font-weight:400}
 
 .filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
@@ -449,6 +455,11 @@ input::file-selector-button{min-height:36px;margin-right:12px;padding:0 14px;bor
 .item[open]>summary::after{transform:rotate(90deg)}
 .item-side{text-align:right;font-size:15px;color:var(--pencil)}
 .item-body{padding:4px 0 12px}
+/* things you open unroll downwards; a dialog is a sheet put down on the desk */
+.item[open]>.item-body,.fold[open]>:not(summary),.menu[open]>.menu-list{animation:unroll .18s ease-out}
+@keyframes unroll{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+dialog[open]{animation:lay-down .2s ease-out}
+@keyframes lay-down{from{transform:translateY(-14px) rotate(-1.2deg)}to{transform:none}}
 .item-body p{max-width:65ch;white-space:pre-line}
 .code{font-size:18px;letter-spacing:.04em;user-select:all}
 .ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 16px;margin:0;padding:0;border:0}
@@ -486,7 +497,7 @@ input::file-selector-button{min-height:36px;margin-right:12px;padding:0 14px;bor
 
 /* student: hand in, in three numbered steps */
 .steps.flow{margin:0}
-.steps.flow li{padding:20px 0 24px}
+.steps.flow li{padding:20px 0 24px;border-top:1px solid var(--rule)}
 .steps.flow li:first-child{border-top:0;padding-top:0}
 .steps.flow li:first-child::before{top:-4px}
 .steps.flow p{margin:0 0 8px}

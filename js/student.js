@@ -313,7 +313,7 @@ function renderMySubs(){
       <span class="item-main"><span class="item-title">${esc(s.topic_title || s.file_name)}${s.late ? ` <span class="tag late">late</span>` : ""}</span>
         <span class="item-meta">${esc([s.subject_name, niceDate(s.submitted_at)].filter(Boolean).join(", "))}</span></span>
       <span class="work-mark">${marked
-        ? `<span class="mark">${esc(s.teacher_marks)}</span><span class="item-meta">${s.total_marks != null ? ` / ${esc(s.total_marks)}` : ""}${fixed ? ", corrected" : ""}</span>`
+        ? ringedMark(s.teacher_marks + (s.total_marks != null ? `/${s.total_marks}` : ""), true) + (fixed ? `<span class="item-meta"> corrected</span>` : "")
         : `<span class="item-meta">Waiting for your teacher</span>`}</span>
       <span class="line-actions">${marked ? `<a class="link" href="marked.html?id=${encodeURIComponent(s.id)}">See marked work</a>` : ""}${
         s.file_url ? `<button class="quiet" type="button" data-dl="${esc(s.id)}" aria-label="Download ${esc(s.file_name)}">Download</button>` : ""}</span></div>`;

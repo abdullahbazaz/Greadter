@@ -16,7 +16,7 @@ async function init(){
   document.title = `${s.topic_title || "Marked work"} - Greadter`;
   $("title").textContent = s.topic_title || s.file_name;
   $("meta").textContent = `${s.subject_name || ""}. ${s.file_name}, submitted ${fmtTime(s.submitted_at)}.`;
-  $("mark").innerHTML = `<span class="mark">${esc(s.teacher_marks)}</span>${s.total_marks != null ? `<span class="small muted"> out of ${esc(s.total_marks)}</span>` : ""}`;
+  $("mark").innerHTML = ringedMark(s.teacher_marks + (s.total_marks != null ? `/${s.total_marks}` : ""), true);
   const cs = Array.isArray(s.corrections) ? s.corrections : [];
   $("mark").insertAdjacentHTML("afterend", cs.map(c=>`<p class="corrected small">${c.from_marks !== c.to_marks
     ? `Mark corrected ${esc(fmtDate(c.at))} from ${esc(c.from_marks)} to <b>${esc(c.to_marks)}</b>.`

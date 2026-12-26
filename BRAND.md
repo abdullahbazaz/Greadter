@@ -86,8 +86,10 @@ Motion is rare and always looks like a pen or a highlighter. One thing moves at 
 | **Hold** | Leave it readable before the next change | about 3.6 s |
 | **Highlighter swipe** | A translucent bar grows left to right behind the words | about 400–600 ms |
 | **Underline** | The red wavy line draws left to right under the words | about 400 ms |
+| **Ring** | A red circle drawn around a final mark, after the number is written | about 600 ms |
+| **Page turn** | A sheet turns on its left edge. On the home page it bends: the right edge lifts first and trails at the end. Between public pages the whole page turns flat | 950 ms bending, 520 ms flat |
 
-On the home page the grade cycles: wipe off, then immediately write in the next grade with no blank frame between. Avoid: fades with slide-up, bounces, spins, zooms, particle effects, and anything moving in the background behind text.
+On the home page a pile of three sample pages plays in a loop: each page is marked one stroke at a time (underline, number, tick, grade, ring, note), held for about 2.6 seconds, then turned, and the pile gets thinner. After the third page it turns back to the first. Anything that plays by itself for more than 5 seconds needs a way to stop it; here, clicking a mark stops the pile (there are no page buttons). In the app, motion only confirms something the person did or shows a mark. Everything is still for people who ask their device for less motion. Avoid: fades with slide-up, bounces, spins, zooms, particle effects, and anything moving in the background behind text.
 
 ## Voice
 

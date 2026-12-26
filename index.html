@@ -8,16 +8,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/public.css">
 </head>
-<body>
+<body class="home">
 <header class="topbar">
   <div class="brand-wrap"><time class="today" aria-label="Today's date"></time><div class="brand">Greadter</div></div>
   <nav><a href="admin-login.html">Admin</a></nav>
 </header>
 <main class="container">
   <section class="hero">
-    <p class="hero-mark" id="heroMark" aria-hidden="true">18/20<small>clear and well argued</small></p>
-    <h1>Hand in your work. Get it marked.</h1>
+    <div>
+    <h1><span>Hand in your work.</span> <span>Get it marked.</span></h1>
     <p>Students upload assignments for their section. An AI check does the first read, and teachers decide every mark before anyone sees it.</p>
     <div class="hero-actions">
       <a class="btn primary" href="role.html?role=student">I'm a student</a>
@@ -31,6 +32,36 @@
       <button class="linklike" type="button" data-test-role="admin">Admin</button>
     </div>
     <p class="form-msg" id="testMsg" role="alert"></p>
+    </div>
+
+    <div class="sample" id="sample">
+      <div class="pile" data-left="2">
+        <article class="page current" aria-label="Binary search">
+          <h2>Binary search</h2>
+          <span class="mark ringed" style="--d:2.9s"><b>8/10</b><svg viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true"><path class="pen" pathLength="1" d="M24 9C58-3 112 2 115 23c3 20-44 27-76 23C10 43-2 30 6 18 12 9 34 4 62 4"/></svg></span>
+          <p>Check the middle item, then throw away the half that can't hold yours.</p>
+          <p>It works on <button class="slip" type="button" aria-pressed="true" data-note="Only a sorted list. In an unsorted one, the half you throw away might hold the item." style="--d:0.5s"><span class="dot">1</span><span>any list, sorted or not.</span></button></p>
+          <p class="good" style="--d:1.5s"><svg viewBox="0 0 26 24" aria-hidden="true"><path class="pen" pathLength="1" d="M3 13l7 8L24 3"/></svg>Each step halves the list, so 1,000 items take about 10 steps.</p>
+          <p>That is <button class="slip" type="button" aria-pressed="false" data-note="Spelling: “faster”." style="--d:2.1s;--t:0.26s"><span class="dot">2</span><span>fater</span></button> than checking every item.</p>
+          <div class="page-note" style="--d:4.1s"><span class="dot">1</span><p>Only a sorted list. In an unsorted one, the half you throw away might hold the item.</p></div>
+        </article>
+        <article class="page" aria-label="Blue skies">
+          <h2>Blue skies</h2>
+          <span class="mark ringed" style="--d:2.2s"><b>9/10</b><svg viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true"><path class="pen" pathLength="1" d="M24 9C58-3 112 2 115 23c3 20-44 27-76 23C10 43-2 30 6 18 12 9 34 4 62 4"/></svg></span>
+          <p>Sunlight is a mix of every colour.</p>
+          <p class="good" style="--d:.5s"><svg viewBox="0 0 26 24" aria-hidden="true"><path class="pen" pathLength="1" d="M3 13l7 8L24 3"/></svg>Air scatters blue light far more than red, so blue reaches us from every side.</p>
+          <p>At sunset the light crosses <button class="slip" type="button" aria-pressed="true" data-note="More air. Near the horizon, sunlight takes a much longer path to reach you." style="--d:1.2s;--t:0.35s"><span class="dot">1</span><span>less air,</span></button> so most of the blue is lost on the way.</p>
+          <div class="page-note" style="--d:3.4s"><span class="dot">1</span><p>More air. Near the horizon, sunlight takes a much longer path to reach you.</p></div>
+        </article>
+        <article class="page" aria-label="Search trees">
+          <h2>Search trees</h2>
+          <span class="mark ringed" style="--d:2.3s"><b>7/10</b><svg viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true"><path class="pen" pathLength="1" d="M24 9C58-3 112 2 115 23c3 20-44 27-76 23C10 43-2 30 6 18 12 9 34 4 62 4"/></svg></span>
+          <p class="good" style="--d:.5s"><svg viewBox="0 0 26 24" aria-hidden="true"><path class="pen" pathLength="1" d="M3 13l7 8L24 3"/></svg>Smaller values go left and larger values go right, at every step.</p>
+          <div class="diagram"><svg class="tree" viewBox="0 0 300 128" role="img" aria-label="A tree with 8 at the top. 3 is on its left, with 1 and 5 below. 10 is on its right, with 6 and 14 below."><path d="M150 18L85 62"/><path d="M150 18L215 62"/><path d="M85 62L50 106"/><path d="M85 62L120 106"/><path d="M215 62L180 106"/><path d="M215 62L250 106"/><circle cx="150" cy="18" r="15"/><text x="150" y="23">8</text><circle cx="85" cy="62" r="15"/><text x="85" y="67">3</text><circle cx="215" cy="62" r="15"/><text x="215" y="67">10</text><circle cx="50" cy="106" r="15"/><text x="50" y="111">1</text><circle cx="120" cy="106" r="15"/><text x="120" y="111">5</text><circle cx="180" cy="106" r="15"/><text x="180" y="111">6</text><circle cx="250" cy="106" r="15"/><text x="250" y="111">14</text></svg><button class="slip box" type="button" aria-pressed="true" data-note="6 is smaller than 8, so it belongs on the left side of the tree." style="--d:1.2s" aria-label="Mark 1, on the number 6"><svg viewBox="0 0 48 44" preserveAspectRatio="none" aria-hidden="true"><path class="pen" pathLength="1" d="M4 5L45 3 44 41 3 40 4 2"/></svg><span class="dot">1</span></button></div>
+          <div class="page-note" style="--d:3.5s"><span class="dot">1</span><p>6 is smaller than 8, so it belongs on the left side of the tree.</p></div>
+        </article>
+      </div>
+    </div>
   </section>
   <ol class="steps">
     <li><h2>Hand in</h2><p>Pick your subject and topic, then upload your work as a PDF.</p></li>

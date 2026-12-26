@@ -176,6 +176,8 @@ function sectionLabel(s){
   const sem = semesterText(s.batch_year);
   return [s.dept_code, s.batch_year, s.name].filter(Boolean).join(" ") + (sem ? `, ${sem}` : "");
 }
+// A final mark, circled in red pen. fresh: draw it in now.
+const ringedMark = (text, fresh) => `<span class="mark ringed${fresh ? " fresh" : ""}"><b>${esc(text)}</b><svg viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M24 9C58-3 112 2 115 23c3 20-44 27-76 23C10 43-2 30 6 18 12 9 34 4 62 4"/></svg></span>`;
 const downloadSubmission = s => downloadAuthed(`/download?id=${encodeURIComponent(s.id)}`, s.file_name || "submission");
 
 async function postJSON(path, body){

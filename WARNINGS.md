@@ -80,6 +80,13 @@ Newest items go at the top of each section. Remove an item once it no longer app
 - **Each teacher sets their own flag thresholds** under Submissions → Flagged → "When work gets flagged". Defaults are 50% AI-like and 30% similar. They only decide which submissions get a tag and appear in that teacher's Flagged list; the review page always shows every score and students never see flags. The panel shows how many current submissions each level flags, so tune after the first real batch (e.g. raise similarity to ~40% if honest work typically overlaps 20–35%). Saved per teacher account (`teachers.flag_settings`); re-run the schema to add the column.
 - **Students never receive AI output.** The student API returns an allow-list of fields, and only shows marks and feedback that a teacher has verified and published. If you add columns to `submissions`, they stay hidden from students unless added to `forStudent` in [backend/submissions.js](backend/submissions.js).
 
+## Marketing
+- **No site link in any bio, post or DM until the open test login is gone** (see Before deploying). Anyone who clicks it becomes an admin.
+- **Never show real student work in videos, posts or demos.** Use sample work you wrote yourself and label it as sample.
+- **Only claim what the product does today.** The AI-text and matching-text flags are hints for the teacher, so never say Greadter "catches cheating". Show handwritten work or quote marking times only after testing real uploads, and use the measured time.
+- **Film demos with English work.** The marked PDF's notes page shows non-Latin text (Urdu, Hindi) as "?" (see AI review above).
+- **The Instagram launch plan is kept in the Reels project folder, outside this repo**, because the repo is public.
+
 ## Not built yet
 - **Email verification.** Planned next. Until then, anyone who knows a student's reg. no. and roll no. could claim that student's account if they haven't signed up yet. It must work with personal email addresses.
 - **Email notifications.** The groundwork is in place: every publish and correction writes a row to the `notifications` table, and students see unread ones as notices on their page (dismissable). To add email, build a sender that sends rows where `emailed_at IS NULL` and sets `emailed_at`; no other change is needed. Students may use personal emails, so send to `students.email`. The teacher "email" checkbox stays disabled until then.
